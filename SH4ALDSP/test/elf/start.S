@@ -1,4 +1,4 @@
-! (From aleph-void/ghidra-sh, MIT.)  Minimal startup for the real-code samples (the code is analysed, not run): set the stack,
+! (From aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT.)  Minimal startup for the real-code samples (the code is analysed, not run): set the stack,
 ! call main, loop.  The same source assembles for either byte order.
 	.text
 	.global	_start

@@ -32,7 +32,11 @@ Modules written here are MIT-licensed, so what you read matters.
 ## Community modules
 
 SLEIGH modules written by others live in an `aleph-void` fork of the original repository, under
-the original license, and are included here as git submodules under `community/`. Their fixes go
+the original license, and are included here as git submodules under `community/`. The fork is
+named `AV-Ghidra-SLEIGH-<Manufacturer>-<Model>`, and its submodule folder uses the same name:
+Manufacturer is the original designer in PascalCase without spaces (`TI`, `DEC`, `AnalogDevices`),
+and Model is the extension name from `community/modules.tsv` (for example
+`community/AV-Ghidra-SLEIGH-Hitachi-SH3`). Their fixes go
 on the fork's `ghidra-rare` branch, one commit per logical fix, with the upstream license and
 copyright headers kept. Each fork carries a `CREDITS.md` naming the original authors and every
 change, a `GHIDRA-RARE.md` with the test results, its tests and a release workflow. Don't copy

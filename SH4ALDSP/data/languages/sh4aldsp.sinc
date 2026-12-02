@@ -2,7 +2,7 @@
 # (Renesas SH7305/SH73050 in the Casio fx-CG and ClassPad II, SH7723, SH7724, ...).
 #
 # MIT License.  The SH-1/SH-2/SH-3 integer instructions in this file are adapted from the SH-3
-# SLEIGH of aleph-void/ghidra-sh (branch ghidra-rare, MIT; Copyright (c) 2019 William Hahne,
+# SLEIGH of aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 (branch ghidra-rare, MIT; Copyright (c) 2019 William Hahne,
 # rewritten and verified by Ghidra-Rare).  Everything SH-4A and DSP specific was written from the
 # Renesas manuals listed in ../../README.md (SH4AL-DSP Software Manual REJ09B0002-0150 first of all).
 #

@@ -1,4 +1,4 @@
-// (From aleph-void/ghidra-sh, MIT.)  Prints the program's language and compiler spec.  Script args: <out.txt>
+// (From aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT.)  Prints the program's language and compiler spec.  Script args: <out.txt>
 //@category Testing
 import java.io.PrintStream;
 import ghidra.app.script.GhidraScript;

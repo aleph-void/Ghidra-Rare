@@ -1,4 +1,4 @@
-// (From aleph-void/ghidra-sh, MIT.)  Prints each function's prototype and the storage of its parameters after a normal
+// (From aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT.)  Prints each function's prototype and the storage of its parameters after a normal
 // (auto-analyzed) import with DWARF, for test/dwarf-check.sh.   Script args: <out.txt>
 //@category Testing
 

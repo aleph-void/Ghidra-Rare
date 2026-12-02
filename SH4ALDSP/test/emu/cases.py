@@ -13,7 +13,7 @@ are literals written here, never produced by the module.
 Run-time layout: the code is placed at ram:00001000 and runs until the PC reaches the symbol
 main_end (default: the end of the code); data lives around ram:2000; R15 starts at 8000h.
 40-bit accumulators are checked as A0E/A1E (A0G:A0).  langs: all (both byte orders), be, le.
-Adapted from the case generator of aleph-void/ghidra-sh (MIT).
+Adapted from the case generator of aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 (MIT).
 """
 import os
 import subprocess

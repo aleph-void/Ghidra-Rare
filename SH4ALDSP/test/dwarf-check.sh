@@ -2,7 +2,7 @@
 # DWARF and calling-convention check: builds test/elf/dwarf.c with the sh-elf gcc (-m4al -g -O1,
 # as -isa=sh4al-dsp) in both byte orders, imports each (auto-detected, DWARF applied) and checks
 # the language the ELF opinion picks, the recovered prototypes and the parameter storage.
-# (After aleph-void/ghidra-sh test/dwarf-check.sh, MIT.)
+# (After aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 test/dwarf-check.sh, MIT.)
 #   SH_TOOLS=<sh-elf bin dir> test/dwarf-check.sh <workdir>
 set -euo pipefail
 : "${GHIDRA_INSTALL_DIR:?set GHIDRA_INSTALL_DIR}"

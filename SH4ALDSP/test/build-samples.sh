@@ -3,7 +3,7 @@
 # that the ELF header says EF_SH4AL_DSP): zlib 1.3.1 (its example.c test program), Lua 5.4.7 (the
 # stand-alone interpreter) and a small DSP routine in assembly (test/elf/dsp.S), linked statically
 # against newlib, big and little endian.  Sources are fetched by URL and SHA-256; nothing is
-# committed.  (After aleph-void/ghidra-sh test/build-samples.sh, MIT.)
+# committed.  (After aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 test/build-samples.sh, MIT.)
 #   SH_TOOLS=<sh-elf bin dir> test/build-samples.sh <workdir>
 # Output: <workdir>/elf/{zlib,lua}_{be,le}.elf
 set -euo pipefail

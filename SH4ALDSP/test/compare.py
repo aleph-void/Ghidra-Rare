@@ -11,7 +11,7 @@ semantic same instruction after normalising spellings (see norm())
 Every other slot is put in a class by classify(), which looks at the instruction bits; each class
 must have a reason in the explained file (lines "class reason") or the run fails, and so does
 every slot that no class covers.
-Adapted from the compare.py of aleph-void/ghidra-sh (MIT).
+Adapted from the compare.py of aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 (MIT).
 """
 import re
 import sys

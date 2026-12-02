@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(From aleph-void/ghidra-sh, MIT.)  Compare Ghidra's analysed instructions (RealCheck.java listing) with `objdump -d` of the same
+"""(From aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT.)  Compare Ghidra's analysed instructions (RealCheck.java listing) with `objdump -d` of the same
 ELF at the same addresses.   real_compare.py <objdump.txt> <ghidra.dis> [label] [delta]
 delta: Ghidra address minus objdump address (a shared object linked at 0 is loaded higher).
 Instructions are compared after compare.py's normalisation.  Prints totals, the difference
