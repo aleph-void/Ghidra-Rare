@@ -1,312 +1,312 @@
-[submodule "community/OpenRISC"]
-	path = community/OpenRISC
-	url = https://github.com/aleph-void/ghidra-or1k-le-hack.git
-	branch = ghidra-rare
-[submodule "community/RL78"]
-	path = community/RL78
-	url = https://github.com/aleph-void/ghidra-rl78.git
-	branch = ghidra-rare
-[submodule "community/65816"]
-	path = community/65816
-	url = https://github.com/aleph-void/ghidra-65816.git
-	branch = ghidra-rare
-[submodule "community/LM32"]
-	path = community/LM32
-	url = https://github.com/aleph-void/ghidra-lm32.git
-	branch = ghidra-rare
-[submodule "community/Alpha"]
-	path = community/Alpha
-	url = https://github.com/aleph-void/ghidra-alpha.git
-	branch = ghidra-rare
-[submodule "community/SPC700"]
-	path = community/SPC700
-	url = https://github.com/aleph-void/SPCdra.git
-	branch = ghidra-rare
-[submodule "community/RH850"]
-	path = community/RH850
-	url = https://github.com/aleph-void/ghidra_v850.git
-	branch = ghidra-rare
-[submodule "community/TMS34010"]
-	path = community/TMS34010
-	url = https://github.com/aleph-void/Ghidra_TMS34010.git
-	branch = ghidra-rare
-[submodule "community/ARCompact"]
-	path = community/ARCompact
-	url = https://github.com/aleph-void/ghidra-arcompact.git
-	branch = ghidra-rare
-[submodule "community/Micronova"]
-	path = community/Micronova
-	url = https://github.com/aleph-void/micronova_ghidra.git
-	branch = ghidra-rare
-[submodule "community/MCORE"]
-	path = community/MCORE
-	url = https://github.com/aleph-void/ghidra-mcore.git
-	branch = ghidra-rare
-[submodule "community/Blackfin"]
-	path = community/Blackfin
-	url = https://github.com/aleph-void/ghidra-blackfin.git
-	branch = ghidra-rare
-[submodule "community/MeP"]
-	path = community/MeP
-	url = https://github.com/aleph-void/VitaLoaderRedux.git
-	branch = ghidra-rare
-[submodule "community/FR60"]
-	path = community/FR60
-	url = https://github.com/aleph-void/ghidra-fr60.git
-	branch = ghidra-rare
-[submodule "community/C6000"]
-	path = community/C6000
-	url = https://github.com/aleph-void/ghidra-c6000.git
-	branch = ghidra-rare
-[submodule "community/TILEGx"]
-	path = community/TILEGx
-	url = https://github.com/aleph-void/ghidra-tilegx.git
-	branch = ghidra-rare
-[submodule "community/SPU"]
-	path = community/SPU
-	url = https://github.com/aleph-void/GhidraSPU.git
-	branch = ghidra-rare
-[submodule "community/s390x"]
-	path = community/s390x
-	url = https://github.com/aleph-void/ghidra-s390x.git
-	branch = ghidra-rare
-[submodule "community/HC11"]
-	path = community/HC11
-	url = https://github.com/aleph-void/GhidraMC6800.git
-	branch = ghidra-rare
-[submodule "community/NS32016"]
-	path = community/NS32016
-	url = https://github.com/aleph-void/ghidra-NS32016.git
-	branch = ghidra-rare
-[submodule "community/VAX"]
-	path = community/VAX
-	url = https://github.com/aleph-void/ghidra-vax.git
-	branch = ghidra-rare
-[submodule "community/SM83"]
-	path = community/SM83
-	url = https://github.com/aleph-void/ghidra-sm83.git
-	branch = ghidra-rare
-[submodule "community/WE32100"]
-	path = community/WE32100
-	url = https://github.com/aleph-void/ghidra-we32100.git
-	branch = ghidra-rare
-[submodule "community/SH3"]
-	path = community/SH3
-	url = https://github.com/aleph-void/ghidra-sh.git
-	branch = ghidra-rare
-[submodule "community/MN10200"]
-	path = community/MN10200
-	url = https://github.com/aleph-void/ghidra-mn102-lang.git
-	branch = ghidra-rare
-[submodule "community/H8"]
-	path = community/H8
-	url = https://github.com/aleph-void/ghidra-h8-300.git
-	branch = ghidra-rare
-[submodule "community/MN10300"]
-	path = community/MN10300
-	url = https://github.com/aleph-void/ghidra-mn103-extension.git
-	branch = ghidra-rare
-[submodule "community/M740"]
-	path = community/M740
-	url = https://github.com/aleph-void/ghidra-m740.git
-	branch = ghidra-rare
-[submodule "community/I8008"]
-	path = community/I8008
-	url = https://github.com/aleph-void/ghidra-8008.git
-	branch = ghidra-rare
-[submodule "community/UPD78XX"]
-	path = community/UPD78XX
-	url = https://github.com/aleph-void/ghidra-upd78xx.git
-	branch = ghidra-rare
-[submodule "community/ST7"]
-	path = community/ST7
-	url = https://github.com/aleph-void/ghidra-st7.git
-	branch = ghidra-rare
-[submodule "community/I960"]
-	path = community/I960
-	url = https://github.com/aleph-void/ghidra-i960.git
-	branch = ghidra-rare
-[submodule "community/EmotionEngine"]
-	path = community/EmotionEngine
-	url = https://github.com/aleph-void/ghidra-emotionengine-reloaded.git
-	branch = ghidra-rare
-[submodule "community/ARC32"]
-	path = community/ARC32
-	url = https://github.com/aleph-void/ghidra-arc32.git
-	branch = ghidra-rare
-[submodule "community/F8"]
-	path = community/F8
-	url = https://github.com/aleph-void/ghidra-f8.git
-	branch = ghidra-rare
-[submodule "community/MC146805E2"]
-	path = community/MC146805E2
-	url = https://github.com/aleph-void/ghidra-mc146805e2.git
-	branch = ghidra-rare
-[submodule "community/SHARC"]
-	path = community/SHARC
-	url = https://github.com/aleph-void/ghidra-sharc.git
-	branch = ghidra-rare
-[submodule "community/HC16"]
-	path = community/HC16
-	url = https://github.com/aleph-void/Ghidra-Processor-MC68HC16Z.git
-	branch = ghidra-rare
-[submodule "community/SCORE7"]
-	path = community/SCORE7
-	url = https://github.com/aleph-void/ghidra-score7.git
-	branch = ghidra-rare
-[submodule "community/Am29000"]
-	path = community/Am29000
-	url = https://github.com/aleph-void/ghidra_a29k.git
-	branch = ghidra-rare
-[submodule "community/SuperFX"]
-	path = community/SuperFX
-	url = https://github.com/aleph-void/ghidra-superfx.git
-	branch = ghidra-rare
-[submodule "community/TMS320C24x"]
-	path = community/TMS320C24x
-	url = https://github.com/aleph-void/ghidra-tms320c24x.git
-	branch = ghidra-rare
-[submodule "community/VMU"]
-	path = community/VMU
-	url = https://github.com/aleph-void/Ghidra-VMU-Processor.git
-	branch = ghidra-rare
-[submodule "community/RSP"]
-	path = community/RSP
-	url = https://github.com/aleph-void/Ghidra-RSP.git
-	branch = ghidra-rare
-[submodule "community/GCDSP"]
-	path = community/GCDSP
-	url = https://github.com/aleph-void/ghidra-gcdsp-lang.git
-	branch = ghidra-rare
-[submodule "community/DSP56300"]
-	path = community/DSP56300
-	url = https://github.com/aleph-void/ghidra-dsp56300.git
-	branch = ghidra-rare
-[submodule "community/TMS9900"]
-	path = community/TMS9900
-	url = https://github.com/aleph-void/Ghidra-TMS9900.git
-	branch = ghidra-rare
-[submodule "community/PIC16F153xx"]
-	path = community/PIC16F153xx
-	url = https://github.com/aleph-void/ghidra-pic16f153xx.git
-	branch = ghidra-rare
-[submodule "community/unSP"]
-	path = community/unSP
-	url = https://github.com/aleph-void/ghidra-unSP.git
-	branch = ghidra-rare
-[submodule "community/PDK"]
-	path = community/PDK
-	url = https://github.com/aleph-void/ghidra-pdk.git
-	branch = ghidra-rare
-[submodule "community/TMS320C28x"]
-	path = community/TMS320C28x
-	url = https://github.com/aleph-void/ghidra-tms320c28x.git
-	branch = ghidra-rare
-[submodule "community/Allegrex"]
-	path = community/Allegrex
-	url = https://github.com/aleph-void/ghidra-allegrex.git
-	branch = ghidra-rare
-[submodule "community/ARCv2"]
-	path = community/ARCv2
-	url = https://github.com/aleph-void/ARCv2_Ghidra.git
-	branch = ghidra-rare
-[submodule "community/PicoBlaze"]
-	path = community/PicoBlaze
-	url = https://github.com/aleph-void/ghidra-picoblaze-kcpsm.git
-	branch = ghidra-rare
-[submodule "community/D11"]
-	path = community/D11
-	url = https://github.com/aleph-void/ghidra-d11.git
-	branch = ghidra-rare
-[submodule "community/XaviX"]
-	path = community/XaviX
-	url = https://github.com/aleph-void/ghidra-xavix.git
-	branch = ghidra-rare
-[submodule "community/V30MZ"]
-	path = community/V30MZ
-	url = https://github.com/aleph-void/ghidra-wonderswan.git
-	branch = ghidra-rare
-[submodule "community/TMS320C54x"]
-	path = community/TMS320C54x
-	url = https://github.com/aleph-void/ghidra-tms320c54x.git
-	branch = ghidra-rare
-[submodule "community/STM8"]
-	path = community/STM8
-	url = https://github.com/aleph-void/ghidra_STM8.git
-	branch = ghidra-rare
-[submodule "community/NMOSII"]
-	path = community/NMOSII
-	url = https://github.com/aleph-void/ghidra-nmos-ii.git
-	branch = ghidra-rare
-[submodule "community/C166"]
-	path = community/C166
-	url = https://github.com/aleph-void/c166-ghidra-module.git
-	branch = ghidra-rare
-[submodule "community/V810"]
-	path = community/V810
-	url = https://github.com/aleph-void/ghidra-v810.git
-	branch = ghidra-rare
-[submodule "community/RadeonF32"]
-	path = community/RadeonF32
-	url = https://github.com/aleph-void/ghidra-radeon-f32.git
-	branch = ghidra-rare
-[submodule "community/MOS6510"]
-	path = community/MOS6510
-	url = https://github.com/aleph-void/deity-informant.git
-	branch = ghidra-rare
-[submodule "community/VideoCoreIV"]
-	path = community/VideoCoreIV
-	url = https://github.com/aleph-void/ghidra-videocore4.git
-	branch = ghidra-rare
-[submodule "community/MD32"]
-	path = community/MD32
-	url = https://github.com/aleph-void/ghidra-md32.git
-	branch = ghidra-rare
-[submodule "community/TeakLite"]
-	path = community/TeakLite
-	url = https://github.com/aleph-void/TeakLite-SLEIGH.git
-	branch = ghidra-rare
-[submodule "community/ND100"]
-	path = community/ND100
-	url = https://github.com/aleph-void/ghidra-nd100.git
-	branch = ghidra-rare
-[submodule "community/Falcon"]
-	path = community/Falcon
-	url = https://github.com/aleph-void/ghidra_falcon.git
-	branch = ghidra-rare
-[submodule "community/EBC"]
-	path = community/EBC
-	url = https://github.com/aleph-void/Ghidra-EFI-Byte-Code-Processor.git
-	branch = ghidra-rare
-[submodule "community/WebAssembly"]
-	path = community/WebAssembly
-	url = https://github.com/aleph-void/ghidra-wasm.git
-	branch = ghidra-rare
-[submodule "community/Si4440"]
-	path = community/Si4440
-	url = https://github.com/aleph-void/ghidra-si4440.git
-	branch = ghidra-rare
-[submodule "community/AdrenoSQE"]
-	path = community/AdrenoSQE
-	url = https://github.com/aleph-void/ida-adreno-qrisc.git
-	branch = ghidra-rare
-[submodule "community/L39"]
-	path = community/L39
-	url = https://github.com/aleph-void/ghidra-rockwell-l39.git
-	branch = ghidra-rare
-[submodule "community/JieLi"]
-	path = community/JieLi
-	url = https://github.com/aleph-void/ghidra-jieli.git
-	branch = ghidra-rare
-[submodule "community/TLCS900H"]
-	path = community/TLCS900H
-	url = https://github.com/aleph-void/ghidra-tlcs900h.git
-	branch = ghidra-rare
-[submodule "community/CR816"]
-	path = community/CR816
-	url = https://github.com/aleph-void/ghidra-cr816.git
-	branch = ghidra-rare
-[submodule "community/F2MC16LX"]
-	path = community/F2MC16LX
-	url = https://github.com/aleph-void/F2MC-16LX.git
+[submodule "community/AV-Ghidra-SLEIGH-OpenCores-OpenRISC"]
+	path = community/AV-Ghidra-SLEIGH-OpenCores-OpenRISC
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-OpenCores-OpenRISC.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Renesas-RL78"]
+	path = community/AV-Ghidra-SLEIGH-Renesas-RL78
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Renesas-RL78.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-WDC-65816"]
+	path = community/AV-Ghidra-SLEIGH-WDC-65816
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-WDC-65816.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Lattice-LM32"]
+	path = community/AV-Ghidra-SLEIGH-Lattice-LM32
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Lattice-LM32.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-DEC-Alpha"]
+	path = community/AV-Ghidra-SLEIGH-DEC-Alpha
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-DEC-Alpha.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sony-SPC700"]
+	path = community/AV-Ghidra-SLEIGH-Sony-SPC700
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sony-SPC700.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Renesas-RH850"]
+	path = community/AV-Ghidra-SLEIGH-Renesas-RH850
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Renesas-RH850.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-TMS34010"]
+	path = community/AV-Ghidra-SLEIGH-TI-TMS34010
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-TMS34010.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Synopsys-ARCompact"]
+	path = community/AV-Ghidra-SLEIGH-Synopsys-ARCompact
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Synopsys-ARCompact.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-DataGeneral-Micronova"]
+	path = community/AV-Ghidra-SLEIGH-DataGeneral-Micronova
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-DataGeneral-Micronova.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Motorola-MCORE"]
+	path = community/AV-Ghidra-SLEIGH-Motorola-MCORE
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Motorola-MCORE.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-AnalogDevices-Blackfin"]
+	path = community/AV-Ghidra-SLEIGH-AnalogDevices-Blackfin
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-AnalogDevices-Blackfin.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Toshiba-MeP"]
+	path = community/AV-Ghidra-SLEIGH-Toshiba-MeP
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Toshiba-MeP.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Fujitsu-FR60"]
+	path = community/AV-Ghidra-SLEIGH-Fujitsu-FR60
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Fujitsu-FR60.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-C6000"]
+	path = community/AV-Ghidra-SLEIGH-TI-C6000
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-C6000.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Tilera-TILEGx"]
+	path = community/AV-Ghidra-SLEIGH-Tilera-TILEGx
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Tilera-TILEGx.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-IBM-CellSPU"]
+	path = community/AV-Ghidra-SLEIGH-IBM-CellSPU
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-IBM-CellSPU.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-IBM-s390x"]
+	path = community/AV-Ghidra-SLEIGH-IBM-s390x
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-IBM-s390x.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Motorola-HC11"]
+	path = community/AV-Ghidra-SLEIGH-Motorola-HC11
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Motorola-HC11.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NationalSemiconductor-NS32016"]
+	path = community/AV-Ghidra-SLEIGH-NationalSemiconductor-NS32016
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NationalSemiconductor-NS32016.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-DEC-VAX"]
+	path = community/AV-Ghidra-SLEIGH-DEC-VAX
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-DEC-VAX.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sharp-SM83"]
+	path = community/AV-Ghidra-SLEIGH-Sharp-SM83
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sharp-SM83.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-WesternElectric-WE32100"]
+	path = community/AV-Ghidra-SLEIGH-WesternElectric-WE32100
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-WesternElectric-WE32100.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Hitachi-SH3"]
+	path = community/AV-Ghidra-SLEIGH-Hitachi-SH3
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Panasonic-MN10200"]
+	path = community/AV-Ghidra-SLEIGH-Panasonic-MN10200
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Panasonic-MN10200.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Hitachi-H8"]
+	path = community/AV-Ghidra-SLEIGH-Hitachi-H8
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Hitachi-H8.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Panasonic-MN10300"]
+	path = community/AV-Ghidra-SLEIGH-Panasonic-MN10300
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Panasonic-MN10300.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Mitsubishi-M740"]
+	path = community/AV-Ghidra-SLEIGH-Mitsubishi-M740
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Mitsubishi-M740.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Intel-8008"]
+	path = community/AV-Ghidra-SLEIGH-Intel-8008
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Intel-8008.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NEC-uPD78xx"]
+	path = community/AV-Ghidra-SLEIGH-NEC-uPD78xx
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NEC-uPD78xx.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-STMicro-ST7"]
+	path = community/AV-Ghidra-SLEIGH-STMicro-ST7
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-STMicro-ST7.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Intel-i960"]
+	path = community/AV-Ghidra-SLEIGH-Intel-i960
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Intel-i960.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sony-EmotionEngine"]
+	path = community/AV-Ghidra-SLEIGH-Sony-EmotionEngine
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sony-EmotionEngine.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Synopsys-ARC32"]
+	path = community/AV-Ghidra-SLEIGH-Synopsys-ARC32
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Synopsys-ARC32.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Fairchild-F8"]
+	path = community/AV-Ghidra-SLEIGH-Fairchild-F8
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Fairchild-F8.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Motorola-MC146805E2"]
+	path = community/AV-Ghidra-SLEIGH-Motorola-MC146805E2
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Motorola-MC146805E2.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-AnalogDevices-SHARC"]
+	path = community/AV-Ghidra-SLEIGH-AnalogDevices-SHARC
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-AnalogDevices-SHARC.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Motorola-HC16"]
+	path = community/AV-Ghidra-SLEIGH-Motorola-HC16
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Motorola-HC16.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sunplus-SCORE7"]
+	path = community/AV-Ghidra-SLEIGH-Sunplus-SCORE7
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sunplus-SCORE7.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-AMD-Am29000"]
+	path = community/AV-Ghidra-SLEIGH-AMD-Am29000
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-AMD-Am29000.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Nintendo-SuperFX"]
+	path = community/AV-Ghidra-SLEIGH-Nintendo-SuperFX
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Nintendo-SuperFX.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-TMS320C24x"]
+	path = community/AV-Ghidra-SLEIGH-TI-TMS320C24x
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-TMS320C24x.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sanyo-LC8670"]
+	path = community/AV-Ghidra-SLEIGH-Sanyo-LC8670
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sanyo-LC8670.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Nintendo-RSP"]
+	path = community/AV-Ghidra-SLEIGH-Nintendo-RSP
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Nintendo-RSP.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Nintendo-GCDSP"]
+	path = community/AV-Ghidra-SLEIGH-Nintendo-GCDSP
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Nintendo-GCDSP.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Motorola-DSP56300"]
+	path = community/AV-Ghidra-SLEIGH-Motorola-DSP56300
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Motorola-DSP56300.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-TMS9900"]
+	path = community/AV-Ghidra-SLEIGH-TI-TMS9900
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-TMS9900.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Microchip-PIC16F153xx"]
+	path = community/AV-Ghidra-SLEIGH-Microchip-PIC16F153xx
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Microchip-PIC16F153xx.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sunplus-unSP"]
+	path = community/AV-Ghidra-SLEIGH-Sunplus-unSP
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sunplus-unSP.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Padauk-PDK"]
+	path = community/AV-Ghidra-SLEIGH-Padauk-PDK
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Padauk-PDK.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-TMS320C28x"]
+	path = community/AV-Ghidra-SLEIGH-TI-TMS320C28x
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-TMS320C28x.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Sony-Allegrex"]
+	path = community/AV-Ghidra-SLEIGH-Sony-Allegrex
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Sony-Allegrex.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Synopsys-ARCv2"]
+	path = community/AV-Ghidra-SLEIGH-Synopsys-ARCv2
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Synopsys-ARCv2.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Xilinx-PicoBlaze"]
+	path = community/AV-Ghidra-SLEIGH-Xilinx-PicoBlaze
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Xilinx-PicoBlaze.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Broadcom-D11"]
+	path = community/AV-Ghidra-SLEIGH-Broadcom-D11
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Broadcom-D11.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-SSD-XaviX"]
+	path = community/AV-Ghidra-SLEIGH-SSD-XaviX
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-SSD-XaviX.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NEC-V30MZ"]
+	path = community/AV-Ghidra-SLEIGH-NEC-V30MZ
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NEC-V30MZ.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-TI-TMS320C54x"]
+	path = community/AV-Ghidra-SLEIGH-TI-TMS320C54x
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-TI-TMS320C54x.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-STMicro-STM8"]
+	path = community/AV-Ghidra-SLEIGH-STMicro-STM8
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-STMicro-STM8.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-HP-NMOSII"]
+	path = community/AV-Ghidra-SLEIGH-HP-NMOSII
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-HP-NMOSII.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Infineon-C166"]
+	path = community/AV-Ghidra-SLEIGH-Infineon-C166
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Infineon-C166.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NEC-V810"]
+	path = community/AV-Ghidra-SLEIGH-NEC-V810
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NEC-V810.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-AMD-RadeonF32"]
+	path = community/AV-Ghidra-SLEIGH-AMD-RadeonF32
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-AMD-RadeonF32.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-MOS-6510"]
+	path = community/AV-Ghidra-SLEIGH-MOS-6510
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-MOS-6510.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Broadcom-VideoCoreIV"]
+	path = community/AV-Ghidra-SLEIGH-Broadcom-VideoCoreIV
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Broadcom-VideoCoreIV.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-MediaTek-MD32"]
+	path = community/AV-Ghidra-SLEIGH-MediaTek-MD32
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-MediaTek-MD32.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-CEVA-TeakLite"]
+	path = community/AV-Ghidra-SLEIGH-CEVA-TeakLite
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-CEVA-TeakLite.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NorskData-ND100"]
+	path = community/AV-Ghidra-SLEIGH-NorskData-ND100
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NorskData-ND100.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-NVIDIA-Falcon"]
+	path = community/AV-Ghidra-SLEIGH-NVIDIA-Falcon
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-NVIDIA-Falcon.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-UEFI-EBC"]
+	path = community/AV-Ghidra-SLEIGH-UEFI-EBC
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-UEFI-EBC.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-W3C-WebAssembly"]
+	path = community/AV-Ghidra-SLEIGH-W3C-WebAssembly
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-W3C-WebAssembly.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-SiliconLabs-Si4440"]
+	path = community/AV-Ghidra-SLEIGH-SiliconLabs-Si4440
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-SiliconLabs-Si4440.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Qualcomm-AdrenoSQE"]
+	path = community/AV-Ghidra-SLEIGH-Qualcomm-AdrenoSQE
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Qualcomm-AdrenoSQE.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Rockwell-L39"]
+	path = community/AV-Ghidra-SLEIGH-Rockwell-L39
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Rockwell-L39.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-JieLi-PI32"]
+	path = community/AV-Ghidra-SLEIGH-JieLi-PI32
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-JieLi-PI32.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Toshiba-TLCS900H"]
+	path = community/AV-Ghidra-SLEIGH-Toshiba-TLCS900H
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Toshiba-TLCS900H.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Xemics-CoolRISC816"]
+	path = community/AV-Ghidra-SLEIGH-Xemics-CoolRISC816
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Xemics-CoolRISC816.git
+	branch = ghidra-rare
+[submodule "community/AV-Ghidra-SLEIGH-Fujitsu-F2MC16LX"]
+	path = community/AV-Ghidra-SLEIGH-Fujitsu-F2MC16LX
+	url = https://github.com/aleph-void/AV-Ghidra-SLEIGH-Fujitsu-F2MC16LX.git
 	branch = ghidra-rare

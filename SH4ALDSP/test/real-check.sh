@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Real-code check for an SH4AL-DSP ELF file (from aleph-void/ghidra-sh, MIT): auto-detecting headless import (no forced language) with
+# Real-code check for an SH4AL-DSP ELF file (from aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT): auto-detecting headless import (no forced language) with
 # full analysis, decompile every function, and compare every analysed instruction with GNU
 # objdump -d at the same address.
 #   test/real-check.sh <file> <outdir> <expected language id> <objdump -m arch> [decompile-timeout-s (0: skip)]

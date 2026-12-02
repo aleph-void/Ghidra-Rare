@@ -472,7 +472,7 @@
   "why": "Only implementation found",
   "url": "https://github.com/mehmooda/F2MC-16LX",
   "license_request": "https://github.com/mehmooda/F2MC-16LX/issues/6",
-  "license_request_status": "MIT LICENSE merged by the author 2026-11-03 (PR #7); verified and published as community/F2MC16LX"
+  "license_request_status": "MIT LICENSE merged by the author 2026-11-03 (PR #7); verified and published as community/AV-Ghidra-SLEIGH-Fujitsu-F2MC16LX"
  },
  {
   "cpu": "Fujitsu FR (FR/FR60/FR81/MB91)",

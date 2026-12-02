@@ -157,12 +157,12 @@ Opened 2026-10-25 for every blocked pick. A module moves into the verification q
 |---|---|---|
 | C-SKY v1 (CK610) | https://github.com/nnonickreal/ghidra-csky-ISAv1/issues/1 | open |
 | Casio HCD62121 | https://github.com/qufb/HCD62121/issues/1 | MIT license added (commit f43246a); in the verification queue |
-| CoolRISC 816 (cr816) | https://github.com/pelrun/ghidra-cr816/issues/2 | MIT license for the SLEIGH definition added by the author 2026-11-02 (commit ac14334); published as community/CR816 |
+| CoolRISC 816 (cr816) | https://github.com/pelrun/ghidra-cr816/issues/2 | MIT license for the SLEIGH definition added by the author 2026-11-02 (commit ac14334); published as community/AV-Ghidra-SLEIGH-Xemics-CoolRISC816 |
 | Epson E0C6S46 | https://github.com/Veryyes/E0C6S46-Ghidra-Processor/issues/2 | author open to Apache-2.0 (comment 2026-11-02), waiting for co-author @atribecalledqst to agree |
 | Epson S1C33 | https://github.com/GMMan/s1c33_sleigh/issues/1 | open |
 | Epson S1C88 | https://github.com/xtla/s1c88/issues/1 | open |
 | Femtium | https://github.com/RobertLarsen/GhidraFemtiumProcessor/issues/1 | open |
-| Fujitsu F2MC-16LX | https://github.com/mehmooda/F2MC-16LX/issues/6 | all three contributors agreed in comments (2026-10-25..27); PR adding MIT LICENSE merged by the author 2026-11-03: https://github.com/mehmooda/F2MC-16LX/pull/7; verified and published as community/F2MC16LX |
+| Fujitsu F2MC-16LX | https://github.com/mehmooda/F2MC-16LX/issues/6 | all three contributors agreed in comments (2026-10-25..27); PR adding MIT LICENSE merged by the author 2026-11-03: https://github.com/mehmooda/F2MC-16LX/pull/7; verified and published as community/AV-Ghidra-SLEIGH-Fujitsu-F2MC16LX |
 | GameCube DSP | https://github.com/Pokechu22/ghidra-gcdsp-lang/issues/2 | full Apache-2.0 LICENSE.txt added by the author 2026-10-28 (also in mn102, xpertteak and upd77016) |
 | Hitachi (RotorRE) | https://github.com/phaseseeker/RotorRE/issues/1 | open; the module's LICENSE.txt is only Ghidra's template (not a grant) |
 | Hitachi H8/500 | https://github.com/OZVR4/Ghidra-H8-Processor/issues/5 | open |

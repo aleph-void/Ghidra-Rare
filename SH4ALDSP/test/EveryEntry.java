@@ -1,4 +1,4 @@
-// Every-entry decode test (adapted from aleph-void/ghidra-sh and Ghidra-Rare's RX module, MIT): decodes the imported slot image (one instruction per <stride> bytes)
+// Every-entry decode test (adapted from aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3 and Ghidra-Rare's RX module, MIT): decodes the imported slot image (one instruction per <stride> bytes)
 // once per context setting and records which SLEIGH constructors (in every subtable) were used.
 // Prints the constructors never reached and a total. Script args: <outfile> <stride> <ctx>...
 // where <ctx> is "-" (program default) or "name=value,name=value" assignments applied over the

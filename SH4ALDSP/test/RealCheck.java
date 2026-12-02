@@ -1,4 +1,4 @@
-// Real-binary check (from aleph-void/ghidra-sh, MIT), run as a postScript after a normal (auto-analyzed) ELF import.
+// Real-binary check (from aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT), run as a postScript after a normal (auto-analyzed) ELF import.
 // Writes a summary, a listing of every instruction in executable blocks, and the decompiled C
 // of every function.
 // Script args: <summary.txt> <listing.txt> <decomp.txt> [timeoutSeconds]

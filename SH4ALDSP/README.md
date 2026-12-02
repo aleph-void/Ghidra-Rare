@@ -74,7 +74,7 @@ hand for them.
   Software Manual*, Rev. 4.00, REJ09B0317-0400 (SHA-256
   c9754788627d66cec70b8a292b02bfcea6ba8b57bc755c6d98ce1b48c9f11f7c), for cross-checking.
 - The SH-3 integer SLEIGH, emulator harness, decode comparison, real-code and DWARF scripts of
-  [aleph-void/ghidra-sh](https://github.com/aleph-void/ghidra-sh) (branch `ghidra-rare`, MIT;
+  [aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3](https://github.com/aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3) (branch `ghidra-rare`, MIT;
   Copyright (c) 2019 William Hahne, rewritten and verified by Ghidra-Rare), reused and adapted with
   credit in the file headers.
 - GNU binutils 2.45 and gcc 14.3 (sh-elf, with newlib 4.5) run only as black boxes:

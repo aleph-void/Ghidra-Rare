@@ -565,7 +565,7 @@ A later version of this module by the same author (20Enderdude20/Ghidra_v810_v83
 | Doesn't work | XaviX2000 and XaviX2 cores; relative branches and computed jumps below $8000 target the external bus, not low memory (SLEIGH limit); a lone JMP into memory without code fails to decompile; dummy bus cycles; interrupts |
 | Unverified | XaviX-specific CALLF/RETF, bank stack, BRK vectors and bank arithmetic (no public documentation or independent implementation); ANE/LXA/LAS chip-specific constants |
 
-The module comes from widberg/rad_sbw, a tool kit for one commercial game; aleph-void/ghidra-xavix holds only the module directory's history (`git subtree split`, original authors kept).
+The module comes from widberg/rad_sbw, a tool kit for one commercial game; aleph-void/AV-Ghidra-SLEIGH-SSD-XaviX holds only the module directory's history (`git subtree split`, original authors kept).
 
 ### Broadcom D11 (802.11 MAC PSM): done (community: @CUB3D)
 

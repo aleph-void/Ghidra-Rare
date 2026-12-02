@@ -1,4 +1,4 @@
-/* (From aleph-void/ghidra-sh, MIT.)  DWARF / calling-convention test program for test/dwarf-check.sh (sh-elf gcc, -g -O1,
+/* (From aleph-void/AV-Ghidra-SLEIGH-Hitachi-SH3, MIT.)  DWARF / calling-convention test program for test/dwarf-check.sh (sh-elf gcc, -g -O1,
    -nostdlib).  Stack arguments, a loop, a switch, a call, float arguments (soft float on the SH4AL-DSP: R4-R7),
    a struct pointer and a delay-slot return. */
 struct pt { int x; short y; char tag; };
