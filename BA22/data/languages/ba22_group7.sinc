@@ -1,0 +1,79 @@
+# BA22 group 7: fn.*/bn.* 3-byte float + saturating-arith/shift instructions
+# (group nibble 0x7)
+#
+# VALIDATED Dec 2026: 1,900/1,900 group-7 instructions in V135 decode with
+# 100% exact match vs binutils (mnemonic + operands, no normalization);
+# the 1,340 binutils `.word` fallbacks are exact decode holes (see below).
+# See firmware/ghidra-ba22/README.md.
+#
+# Encoding layout (24-bit MSB-first token insn24; bits 23..20 = 0111;
+# sub2 = bits 19..18; sel3 = bits 2..0):
+#
+#   sub2=0 (byte0 0x70..0x73), bits 17..16 WILD, rD=17..13, rA=12..8,
+#   rB=7..3:
+#     sel3: 0 f.add.s / 1 f.sub.s / 2 f.mul.s / 3 f.div.s   sel3 4..7 HOLE
+#   sub2=1 (byte0 0x74..0x77), rD,rA,rB:
+#     sel3: 0 b.adds / 1 b.subs / 2 b.xaadd / 3 b.xcmpxchg /
+#           4 b.max / 5 b.min / 6 b.lim                     sel3 7 HOLE
+#     b.neg = the binutils EQFLAG_DISAS alias of bn.subs with rA=0
+#     (prints rD,rB only). Encoded with the g7_ra0=0 constraint; the
+#     more-constrained pattern must win over b.subs (probe-verified on
+#     6 b.neg + 38 b.subs records).                        sel3=7 HOLE
+#   sub2=2 (byte0 0x78..0x7B), rD=17..13, rA=12..8:
+#     sel2 = bits 1..0 (bit 2 WILDCARD):
+#       0 b.slls  rD,rA,rB(7..3)
+#       1 b.sllis rD,rA,H  H = rev5(bits 7..3) UNSIGNED - group 6's
+#         H6 constructor verbatim (same g6_hraw field).
+#     bits 1..0 in {2,3} HOLE.
+#   sub2=3 (byte0 0x7C..0x7F): bits 17..16 (g3_hi2) MUST be 2 (byte0
+#   0x7E only), bit 13 (g7_b13) MUST be 0, bits 15..14 WILD:
+#     sel3 0 f.ftoi.s rD,rA  - NOTE rD = bits 7..3 (g3_rB slot!),
+#                              rA = bits 12..8 (non-standard rD position)
+#     sel3 1 f.itof.s rD,rA  - same slots; ABSENT from V135 (table-
+#                              derived, probe cannot confirm)
+#     anything else HOLE (610 holes at byte0 0x7C/0x7D/0x7F prove the
+#     g3_hi2=2 constraint; bit13=1 and sel3 2..7 holes at 0x7E prove
+#     the other two - model_g7.py, bidirectional).
+#
+# Decode holes (1,340 V135 addresses, objdump `.word` 1-byte fallback):
+#   sub2=0 & sel3>=4 | sub2=1 & sel3=7 | sub2=2 & bits1..0>=2 |
+#   sub2=3 & (g3_hi2!=2 | g7_b13!=0 | sel3>=2).
+# Verified bidirectionally over the full window (model_g7.py: 1,340/1,340
+# holes satisfy the predicate on the real 3-byte fw window, 0/1,900
+# decoded records do).
+#
+# Naming: binutils/pyba2 entries are `fn.*`/`bn.*`; objdump prints `f.*`
+# (equiv layer) and `b.*` for the bn.* arithmetic ops, and prints the
+# bn.subs-rA=0 alias as `b.neg`. Ground truth is authoritative.
+#
+# pcode policy: ALL 16 get EMPTY pcode. Float semantics (encoding format,
+# rounding, exceptions) are unconfirmed; adds/subs carry+overflow flags
+# are pyba2 TODOs; xaadd/xcmpxchg/max/min/lim semantics unverified.
+# Phase 1 is disassembly-only; no faked semantics.
+
+# --- sub2 = 0: single-precision float ALU (bits 17..16 wild) ---
+:f.add.s g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=0 & g6_sel3=0 & g2_rD & g2_rA & g3_rB { }
+:f.sub.s g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=0 & g6_sel3=1 & g2_rD & g2_rA & g3_rB { }
+:f.mul.s g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=0 & g6_sel3=2 & g2_rD & g2_rA & g3_rB { }
+:f.div.s g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=0 & g6_sel3=3 & g2_rD & g2_rA & g3_rB { }
+
+# --- sub2 = 1: saturating / atomic / min-max arithmetic ---
+:b.adds  g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=0 & g2_rD & g2_rA & g3_rB { }
+:b.subs  g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=1 & g2_rD & g2_rA & g3_rB { }
+:b.xaadd g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=2 & g2_rD & g2_rA & g3_rB { }
+:b.xcmpxchg g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=3 & g2_rD & g2_rA & g3_rB { }
+:b.max   g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=4 & g2_rD & g2_rA & g3_rB { }
+:b.min   g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=5 & g2_rD & g2_rA & g3_rB { }
+:b.lim   g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=1 & g6_sel3=6 & g2_rD & g2_rA & g3_rB { }
+# b.neg: EQFLAG_DISAS alias of bn.subs rD,r0,rB - pattern-only rA=0
+# constraint via the unattached g7_ra0 twin (proven idiom: g6_mac5).
+:b.neg   g2_rD,g3_rB      is g2_grp4=7 & g2_sub2=1 & g6_sel3=1 & g7_ra0=0 & g2_rD & g3_rB { }
+
+# --- sub2 = 2: shift-left-by-register / shift-left-by-immediate ---
+:b.slls  g2_rD,g2_rA,g3_rB is g2_grp4=7 & g2_sub2=2 & g6_isel=0 & g2_rD & g2_rA & g3_rB { }
+:b.sllis g2_rD,g2_rA,H6    is g2_grp4=7 & g2_sub2=2 & g6_isel=1 & g2_rD & g2_rA & H6 { }
+
+# --- sub2 = 3: float<->int convert (g3_hi2=2, g7_b13=0, bits 15..14 wild) ---
+# ftoi/itof rD lives at bits 7..3 (g3_rB slot) - NOT the usual 17..13.
+:f.ftoi.s g3_rB,g2_rA is g2_grp4=7 & g2_sub2=3 & g3_hi2=2 & g7_b13=0 & g6_sel3=0 & g3_rB & g2_rA { }
+:f.itof.s g3_rB,g2_rA is g2_grp4=7 & g2_sub2=3 & g3_hi2=2 & g7_b13=0 & g6_sel3=1 & g3_rB & g2_rA { }

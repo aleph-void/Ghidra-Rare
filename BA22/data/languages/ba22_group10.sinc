@@ -1,0 +1,539 @@
+# ba22_group10.sinc - group 10: 6-byte branch/jump/ALU/multiply family
+#   (group nibble 0xA: byte0 0xa0..0xaf, 48-bit MSB-first insn48 token)
+#
+# Encoding families (binutils ba-isa-ba2.c group-10 rows, 64 entries):
+#   a0-a3  branch family: bits 8..9 select
+#           00/01/10/11 x {beqi bnei bgesi bgtsi | lesi bltsi bgeui bgtui
+#                          | bleui bltui beq bne | bges bgts bgeu bgtu}
+#           branchi: rB=bits 15..19, I=bits 10..14 (rev5, signed),
+#                    u=bits 20..47 (rev28, signed, PC-relative)
+#           branch:  rA=bits 10..14, rB=bits 15..19, u as above
+#   a4      b.jal(8-9=00) b.j(01) b.bf(10) b.bnf(11): z=bits 16..47
+#   a5      b.ja(8-9=00, g=bits 16..47 signed raw) / b.jma(01,b15=0)
+#             b.jmal(01,b15=1) / b.lma(10,b15=0) / b.sma(10,b15=1)
+#             / b.casewi(11,b15=0); rD or rB = bits 10..14, z as above
+#   a6      f.beq.s f.bne.s f.bge.s f.bgt.s (bits 8..9 = 00..11):
+#             rA=bits 10..14, rB=bits 15..19, u as branch family
+#   a7      NO ENTRIES -> decode HOLE (34 GT records, 1-byte .word)
+#   a8-ab   selector = byte5 bits 0..2 (pattern bitpos 45..47):
+#             000 b.mfspr 001 b.mtspr 010 b.addci 011 b.divi
+#             100 b.divui 101 b.muli  110 b.xori  111 -> HOLE
+#             rD/rA/rB straddle the byte0/byte1 boundary (bits 6..15);
+#             o/p = bits 16..39, H = bits 21..25 (muli)
+#   ac-af   multiply family (selector = pattern bitpos 42..47, bits
+#             40..41 WILD): 24 mnemonics; rD/rA/rB + H(bits 21..25
+#             LSB-first unsigned) / R / Q (bits 21..25)
+#
+# Display rules (all verified vs objdump ground truth, 1377/1377):
+#   REG fields print rN (attach variables). LSB immediate fields are
+#   bit-reversed (rev_n); SIG letters sign-extend (print -0x... when
+#   negative); o/H print unsigned. REL letters (u,z) print the ABSOLUTE
+#   target (inst_start + value) & 0xFFFFFFFF - the 32-bit mask is load-
+#   bearing: 125 GT targets wrap past 2^32 (e.g. b.jal 0xd435fab4).
+#   g (b.ja) prints the raw signed value, no PC fold.
+#
+# pcode: phase-1 display-only. Only b.j/b.jal assign PC (same verified
+# addr+offset convention as group 0 bt.j); every other constructor has
+# an empty body (flag/multiply semantics TODO). BA_IF_DELAY delay-slot
+# placement remains unmodeled (affects decompiler, not boundaries).
+#
+# Holes: byte0 0xa7 and the uncovered selector combinations match no
+# constructor -> Ghidra emits no instruction (GT .word records absent).
+
+# --- register name attachment (prints rN instead of 0xN) ---
+# register field g10_reg6_10 (bitpos 6..10, MSB-first; letters B/D)
+attach variables [ g10_reg6_10 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g10_reg10_14 (bitpos 10..14, MSB-first; letters A/B/D)
+attach variables [ g10_reg10_14 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g10_reg11_15 (bitpos 11..15, MSB-first; letters A)
+attach variables [ g10_reg11_15 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g10_reg15_19 (bitpos 15..19, MSB-first; letters B)
+attach variables [ g10_reg15_19 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g10_reg16_20 (bitpos 16..20, MSB-first; letters B)
+attach variables [ g10_reg16_20 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g10_reg21_25 (bitpos 21..25, MSB-first; letters Q/R)
+attach variables [ g10_reg21_25 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# --- immediate display constructors (raw field = MSB-first window read;
+#     rev_n maps pattern char i -> value bit i; SIG sexts from bit n-1) ---
+# I: 5-bit, SIG unsigned (letter table: SIG | OPTYPE_LSB)
+G10I: g10ival is g10_raw_10_14 [
+  g10ival = (((((g10_raw_10_14 & (0x00000001)) << 4) |
+      ((g10_raw_10_14 & (0x00000002)) << 2) |
+      ((g10_raw_10_14 & (0x00000004)) << 0) |
+      ((g10_raw_10_14 & (0x00000008)) >> 2) |
+      ((g10_raw_10_14 & (0x00000010)) >> 4)) ^ (1 << 4)) - (1 << 4));
+] {
+  export *[const]:4 g10ival;
+}
+
+# H: 5-bit, unsigned (letter table: LSB)
+G10H: g10hval is g10_raw_21_25 [
+  g10hval = (((g10_raw_21_25 & (0x00000001)) << 4) |
+      ((g10_raw_21_25 & (0x00000002)) << 2) |
+      ((g10_raw_21_25 & (0x00000004)) << 0) |
+      ((g10_raw_21_25 & (0x00000008)) >> 2) |
+      ((g10_raw_21_25 & (0x00000010)) >> 4));
+] {
+  export *[const]:4 g10hval;
+}
+
+# o: 24-bit, unsigned (letter table: LSB)
+G10O: g10oval is g10_raw_16_39 [
+  g10oval = (((g10_raw_16_39 & (0x00000001)) << 23) |
+      ((g10_raw_16_39 & (0x00000002)) << 21) |
+      ((g10_raw_16_39 & (0x00000004)) << 19) |
+      ((g10_raw_16_39 & (0x00000008)) << 17) |
+      ((g10_raw_16_39 & (0x00000010)) << 15) |
+      ((g10_raw_16_39 & (0x00000020)) << 13) |
+      ((g10_raw_16_39 & (0x00000040)) << 11) |
+      ((g10_raw_16_39 & (0x00000080)) << 9) |
+      ((g10_raw_16_39 & (0x00000100)) << 7) |
+      ((g10_raw_16_39 & (0x00000200)) << 5) |
+      ((g10_raw_16_39 & (0x00000400)) << 3) |
+      ((g10_raw_16_39 & (0x00000800)) << 1) |
+      ((g10_raw_16_39 & (0x00001000)) >> 1) |
+      ((g10_raw_16_39 & (0x00002000)) >> 3) |
+      ((g10_raw_16_39 & (0x00004000)) >> 5) |
+      ((g10_raw_16_39 & (0x00008000)) >> 7) |
+      ((g10_raw_16_39 & (0x00010000)) >> 9) |
+      ((g10_raw_16_39 & (0x00020000)) >> 11) |
+      ((g10_raw_16_39 & (0x00040000)) >> 13) |
+      ((g10_raw_16_39 & (0x00080000)) >> 15) |
+      ((g10_raw_16_39 & (0x00100000)) >> 17) |
+      ((g10_raw_16_39 & (0x00200000)) >> 19) |
+      ((g10_raw_16_39 & (0x00400000)) >> 21) |
+      ((g10_raw_16_39 & (0x00800000)) >> 23));
+] {
+  export *[const]:4 g10oval;
+}
+
+# p: 24-bit, SIG unsigned (letter table: SIG | OPTYPE_LSB)
+G10P: g10pval is g10_raw_16_39 [
+  g10pval = (((((g10_raw_16_39 & (0x00000001)) << 23) |
+      ((g10_raw_16_39 & (0x00000002)) << 21) |
+      ((g10_raw_16_39 & (0x00000004)) << 19) |
+      ((g10_raw_16_39 & (0x00000008)) << 17) |
+      ((g10_raw_16_39 & (0x00000010)) << 15) |
+      ((g10_raw_16_39 & (0x00000020)) << 13) |
+      ((g10_raw_16_39 & (0x00000040)) << 11) |
+      ((g10_raw_16_39 & (0x00000080)) << 9) |
+      ((g10_raw_16_39 & (0x00000100)) << 7) |
+      ((g10_raw_16_39 & (0x00000200)) << 5) |
+      ((g10_raw_16_39 & (0x00000400)) << 3) |
+      ((g10_raw_16_39 & (0x00000800)) << 1) |
+      ((g10_raw_16_39 & (0x00001000)) >> 1) |
+      ((g10_raw_16_39 & (0x00002000)) >> 3) |
+      ((g10_raw_16_39 & (0x00004000)) >> 5) |
+      ((g10_raw_16_39 & (0x00008000)) >> 7) |
+      ((g10_raw_16_39 & (0x00010000)) >> 9) |
+      ((g10_raw_16_39 & (0x00020000)) >> 11) |
+      ((g10_raw_16_39 & (0x00040000)) >> 13) |
+      ((g10_raw_16_39 & (0x00080000)) >> 15) |
+      ((g10_raw_16_39 & (0x00100000)) >> 17) |
+      ((g10_raw_16_39 & (0x00200000)) >> 19) |
+      ((g10_raw_16_39 & (0x00400000)) >> 21) |
+      ((g10_raw_16_39 & (0x00800000)) >> 23)) ^ (1 << 23)) - (1 << 23));
+] {
+  export *[const]:4 g10pval;
+}
+
+# g: 32-bit, SIG unsigned (letter table: SIG | OPTYPE_LSB)
+G10G: g10gval is g10_raw_16_47 [
+  g10gval = (((((g10_raw_16_47 & (0x00000001)) << 31) |
+      ((g10_raw_16_47 & (0x00000002)) << 29) |
+      ((g10_raw_16_47 & (0x00000004)) << 27) |
+      ((g10_raw_16_47 & (0x00000008)) << 25) |
+      ((g10_raw_16_47 & (0x00000010)) << 23) |
+      ((g10_raw_16_47 & (0x00000020)) << 21) |
+      ((g10_raw_16_47 & (0x00000040)) << 19) |
+      ((g10_raw_16_47 & (0x00000080)) << 17) |
+      ((g10_raw_16_47 & (0x00000100)) << 15) |
+      ((g10_raw_16_47 & (0x00000200)) << 13) |
+      ((g10_raw_16_47 & (0x00000400)) << 11) |
+      ((g10_raw_16_47 & (0x00000800)) << 9) |
+      ((g10_raw_16_47 & (0x00001000)) << 7) |
+      ((g10_raw_16_47 & (0x00002000)) << 5) |
+      ((g10_raw_16_47 & (0x00004000)) << 3) |
+      ((g10_raw_16_47 & (0x00008000)) << 1) |
+      ((g10_raw_16_47 & (0x00010000)) >> 1) |
+      ((g10_raw_16_47 & (0x00020000)) >> 3) |
+      ((g10_raw_16_47 & (0x00040000)) >> 5) |
+      ((g10_raw_16_47 & (0x00080000)) >> 7) |
+      ((g10_raw_16_47 & (0x00100000)) >> 9) |
+      ((g10_raw_16_47 & (0x00200000)) >> 11) |
+      ((g10_raw_16_47 & (0x00400000)) >> 13) |
+      ((g10_raw_16_47 & (0x00800000)) >> 15) |
+      ((g10_raw_16_47 & (0x01000000)) >> 17) |
+      ((g10_raw_16_47 & (0x02000000)) >> 19) |
+      ((g10_raw_16_47 & (0x04000000)) >> 21) |
+      ((g10_raw_16_47 & (0x08000000)) >> 23) |
+      ((g10_raw_16_47 & (0x10000000)) >> 25) |
+      ((g10_raw_16_47 & (0x20000000)) >> 27) |
+      ((g10_raw_16_47 & (0x40000000)) >> 29) |
+      ((g10_raw_16_47 & (0x80000000)) >> 31)) ^ (1 << 31)) - (1 << 31));
+] {
+  export *[const]:4 g10gval;
+}
+
+# u: 28-bit, SIG REL (letter table: SIG | OPTYPE_REL | OPTYPE_LSB)
+G10U: g10uval is g10_raw_20_47 [
+  g10uval = (inst_start + (((((g10_raw_20_47 & (0x00000001)) << 27) |
+      ((g10_raw_20_47 & (0x00000002)) << 25) |
+      ((g10_raw_20_47 & (0x00000004)) << 23) |
+      ((g10_raw_20_47 & (0x00000008)) << 21) |
+      ((g10_raw_20_47 & (0x00000010)) << 19) |
+      ((g10_raw_20_47 & (0x00000020)) << 17) |
+      ((g10_raw_20_47 & (0x00000040)) << 15) |
+      ((g10_raw_20_47 & (0x00000080)) << 13) |
+      ((g10_raw_20_47 & (0x00000100)) << 11) |
+      ((g10_raw_20_47 & (0x00000200)) << 9) |
+      ((g10_raw_20_47 & (0x00000400)) << 7) |
+      ((g10_raw_20_47 & (0x00000800)) << 5) |
+      ((g10_raw_20_47 & (0x00001000)) << 3) |
+      ((g10_raw_20_47 & (0x00002000)) << 1) |
+      ((g10_raw_20_47 & (0x00004000)) >> 1) |
+      ((g10_raw_20_47 & (0x00008000)) >> 3) |
+      ((g10_raw_20_47 & (0x00010000)) >> 5) |
+      ((g10_raw_20_47 & (0x00020000)) >> 7) |
+      ((g10_raw_20_47 & (0x00040000)) >> 9) |
+      ((g10_raw_20_47 & (0x00080000)) >> 11) |
+      ((g10_raw_20_47 & (0x00100000)) >> 13) |
+      ((g10_raw_20_47 & (0x00200000)) >> 15) |
+      ((g10_raw_20_47 & (0x00400000)) >> 17) |
+      ((g10_raw_20_47 & (0x00800000)) >> 19) |
+      ((g10_raw_20_47 & (0x01000000)) >> 21) |
+      ((g10_raw_20_47 & (0x02000000)) >> 23) |
+      ((g10_raw_20_47 & (0x04000000)) >> 25) |
+      ((g10_raw_20_47 & (0x08000000)) >> 27)) ^ (1 << 27)) - (1 << 27))) & 0xFFFFFFFF;
+] {
+  export *[const]:4 g10uval;
+}
+
+# z: 32-bit, SIG REL (letter table: SIG | OPTYPE_REL | OPTYPE_LSB)
+G10Z: g10zval is g10_raw_16_47 [
+  g10zval = (inst_start + (((((g10_raw_16_47 & (0x00000001)) << 31) |
+      ((g10_raw_16_47 & (0x00000002)) << 29) |
+      ((g10_raw_16_47 & (0x00000004)) << 27) |
+      ((g10_raw_16_47 & (0x00000008)) << 25) |
+      ((g10_raw_16_47 & (0x00000010)) << 23) |
+      ((g10_raw_16_47 & (0x00000020)) << 21) |
+      ((g10_raw_16_47 & (0x00000040)) << 19) |
+      ((g10_raw_16_47 & (0x00000080)) << 17) |
+      ((g10_raw_16_47 & (0x00000100)) << 15) |
+      ((g10_raw_16_47 & (0x00000200)) << 13) |
+      ((g10_raw_16_47 & (0x00000400)) << 11) |
+      ((g10_raw_16_47 & (0x00000800)) << 9) |
+      ((g10_raw_16_47 & (0x00001000)) << 7) |
+      ((g10_raw_16_47 & (0x00002000)) << 5) |
+      ((g10_raw_16_47 & (0x00004000)) << 3) |
+      ((g10_raw_16_47 & (0x00008000)) << 1) |
+      ((g10_raw_16_47 & (0x00010000)) >> 1) |
+      ((g10_raw_16_47 & (0x00020000)) >> 3) |
+      ((g10_raw_16_47 & (0x00040000)) >> 5) |
+      ((g10_raw_16_47 & (0x00080000)) >> 7) |
+      ((g10_raw_16_47 & (0x00100000)) >> 9) |
+      ((g10_raw_16_47 & (0x00200000)) >> 11) |
+      ((g10_raw_16_47 & (0x00400000)) >> 13) |
+      ((g10_raw_16_47 & (0x00800000)) >> 15) |
+      ((g10_raw_16_47 & (0x01000000)) >> 17) |
+      ((g10_raw_16_47 & (0x02000000)) >> 19) |
+      ((g10_raw_16_47 & (0x04000000)) >> 21) |
+      ((g10_raw_16_47 & (0x08000000)) >> 23) |
+      ((g10_raw_16_47 & (0x10000000)) >> 25) |
+      ((g10_raw_16_47 & (0x20000000)) >> 27) |
+      ((g10_raw_16_47 & (0x40000000)) >> 29) |
+      ((g10_raw_16_47 & (0x80000000)) >> 31)) ^ (1 << 31)) - (1 << 31))) & 0xFFFFFFFF;
+] {
+  export *[const]:4 g10zval;
+}
+
+# --- instruction constructors (one per table entry; fixed-bit runs first,
+#     then operand bindings; entries are pairwise disjoint) ---
+# bw.beqi rB,I,u
+:b.beqi g10_reg15_19,G10I,G10U is g10_f38_47=0x280 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bnei rB,I,u
+:b.bnei g10_reg15_19,G10I,G10U is g10_f38_47=0x281 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bgesi rB,I,u
+:b.bgesi g10_reg15_19,G10I,G10U is g10_f38_47=0x282 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bgtsi rB,I,u
+:b.bgtsi g10_reg15_19,G10I,G10U is g10_f38_47=0x283 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.blesi rB,I,u
+:b.blesi g10_reg15_19,G10I,G10U is g10_f38_47=0x284 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bltsi rB,I,u
+:b.bltsi g10_reg15_19,G10I,G10U is g10_f38_47=0x285 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bgeui rB,I,u
+:b.bgeui g10_reg15_19,G10I,G10U is g10_f38_47=0x286 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bgtui rB,I,u
+:b.bgtui g10_reg15_19,G10I,G10U is g10_f38_47=0x287 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bleui rB,I,u
+:b.bleui g10_reg15_19,G10I,G10U is g10_f38_47=0x288 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.bltui rB,I,u
+:b.bltui g10_reg15_19,G10I,G10U is g10_f38_47=0x289 & g10_reg15_19 & G10I & G10U  {
+}
+
+# bw.beq rA,rB,u
+:b.beq g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28a & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.bne rA,rB,u
+:b.bne g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28b & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.bges rA,rB,u
+:b.bges g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28c & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.bgts rA,rB,u
+:b.bgts g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28d & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.bgeu rA,rB,u
+:b.bgeu g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28e & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.bgtu rA,rB,u
+:b.bgtu g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x28f & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.jal z
+:b.jal G10Z is g10_f38_47=0x290 & G10Z  {
+  PC = G10Z;
+}
+
+# bw.j z
+:b.j G10Z is g10_f38_47=0x291 & G10Z  {
+  PC = G10Z;
+}
+
+# bw.bf z
+:b.bf G10Z is g10_f38_47=0x292 & G10Z  {
+}
+
+# bw.bnf z
+:b.bnf G10Z is g10_f38_47=0x293 & G10Z  {
+}
+
+# bw.ja g
+:b.ja G10G is g10_f38_47=0x294 & G10G  {
+}
+
+# bw.jma rD,z
+:b.jma g10_reg10_14,G10Z is g10_f38_47=0x295 & g10_f32_32=0x0 & g10_reg10_14 & G10Z  {
+}
+
+# bw.jmal rD,z
+:b.jmal g10_reg10_14,G10Z is g10_f38_47=0x295 & g10_f32_32=0x1 & g10_reg10_14 & G10Z  {
+}
+
+# bw.lma rD,z
+:b.lma g10_reg10_14,G10Z is g10_f38_47=0x296 & g10_f32_32=0x0 & g10_reg10_14 & G10Z  {
+}
+
+# bw.sma rB,z
+:b.sma g10_reg10_14,G10Z is g10_f38_47=0x296 & g10_f32_32=0x1 & g10_reg10_14 & G10Z  {
+}
+
+# bw.casewi rB,z
+:b.casewi g10_reg10_14,G10Z is g10_f38_47=0x297 & g10_f32_32=0x0 & g10_reg10_14 & G10Z  {
+}
+
+# fw.beq.s rA,rB,u
+:f.beq.s g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x298 & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# fw.bne.s rA,rB,u
+:f.bne.s g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x299 & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# fw.bge.s rA,rB,u
+:f.bge.s g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x29a & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# fw.bgt.s rA,rB,u
+:f.bgt.s g10_reg10_14,g10_reg15_19,G10U is g10_f38_47=0x29b & g10_reg10_14 & g10_reg15_19 & G10U  {
+}
+
+# bw.mfspr rD,rA,o
+:b.mfspr g10_reg6_10,g10_reg11_15,G10O is g10_f42_47=0x2a & g10_f0_2=0x0 & g10_reg6_10 & g10_reg11_15 & G10O  {
+}
+
+# bw.mtspr rA,rB,o
+:b.mtspr g10_reg11_15,g10_reg6_10,G10O is g10_f42_47=0x2a & g10_f0_2=0x1 & g10_reg11_15 & g10_reg6_10 & G10O  {
+}
+
+# bw.addci rD,rA,p
+:b.addci g10_reg6_10,g10_reg11_15,G10P is g10_f42_47=0x2a & g10_f0_2=0x2 & g10_reg6_10 & g10_reg11_15 & G10P  {
+}
+
+# bw.divi rD,rA,p
+:b.divi g10_reg6_10,g10_reg11_15,G10P is g10_f42_47=0x2a & g10_f0_2=0x3 & g10_reg6_10 & g10_reg11_15 & G10P  {
+}
+
+# bw.divui rD,rA,o
+:b.divui g10_reg6_10,g10_reg11_15,G10O is g10_f42_47=0x2a & g10_f0_2=0x4 & g10_reg6_10 & g10_reg11_15 & G10O  {
+}
+
+# bw.muli rD,rA,p
+:b.muli g10_reg6_10,g10_reg11_15,G10P is g10_f42_47=0x2a & g10_f0_2=0x5 & g10_reg6_10 & g10_reg11_15 & G10P  {
+}
+
+# bw.xori rD,rA,p
+:b.xori g10_reg6_10,g10_reg11_15,G10P is g10_f42_47=0x2a & g10_f0_2=0x6 & g10_reg6_10 & g10_reg11_15 & G10P  {
+}
+
+# bw.mulas rD,rA,rB,H
+:b.mulas g10_reg6_10,g10_reg11_15,g10_reg16_20,G10H is g10_f42_47=0x2b & g10_f0_5=0x0 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & G10H  {
+}
+
+# bw.muluas rD,rA,rB,H
+:b.muluas g10_reg6_10,g10_reg11_15,g10_reg16_20,G10H is g10_f42_47=0x2b & g10_f0_5=0x1 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & G10H  {
+}
+
+# bw.mulras rD,rA,rB,H
+:b.mulras g10_reg6_10,g10_reg11_15,g10_reg16_20,G10H is g10_f42_47=0x2b & g10_f0_5=0x2 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & G10H  {
+}
+
+# bw.muluras rD,rA,rB,H
+:b.muluras g10_reg6_10,g10_reg11_15,g10_reg16_20,G10H is g10_f42_47=0x2b & g10_f0_5=0x3 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & G10H  {
+}
+
+# bw.mulsu rD,rA,rB
+:b.mulsu g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x4 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.mulhsu rD,rA,rB
+:b.mulhsu g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x5 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.mulhlsu rD,rQ,rA,rB
+:b.mulhlsu g10_reg6_10,g10_reg21_25,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x6 & g10_reg6_10 & g10_reg21_25 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smultt rD,rA,rB
+:b.smultt g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x20 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smultb rD,rA,rB
+:b.smultb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x21 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smulbb rD,rA,rB
+:b.smulbb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x22 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smulwb rD,rA,rB
+:b.smulwb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x23 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smulwt rD,rA,rB
+:b.smulwt g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x24 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.umultt rD,rA,rB
+:b.umultt g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x28 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.umultb rD,rA,rB
+:b.umultb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x29 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.umulbb rD,rA,rB
+:b.umulbb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x2a & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.umulwb rD,rA,rB
+:b.umulwb g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x2b & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.umulwt rD,rA,rB
+:b.umulwt g10_reg6_10,g10_reg11_15,g10_reg16_20 is g10_f42_47=0x2b & g10_f0_5=0x2c & g10_reg6_10 & g10_reg11_15 & g10_reg16_20  {
+}
+
+# bw.smadtt rD,rA,rB,rR
+:b.smadtt g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x30 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.smadtb rD,rA,rB,rR
+:b.smadtb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x31 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.smadbb rD,rA,rB,rR
+:b.smadbb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x32 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.smadwb rD,rA,rB,rR
+:b.smadwb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x33 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.smadwt rD,rA,rB,rR
+:b.smadwt g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x34 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.umadtt rD,rA,rB,rR
+:b.umadtt g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x38 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.umadtb rD,rA,rB,rR
+:b.umadtb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x39 & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.umadbb rD,rA,rB,rR
+:b.umadbb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x3a & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.umadwb rD,rA,rB,rR
+:b.umadwb g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x3b & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}
+
+# bw.umadwt rD,rA,rB,rR
+:b.umadwt g10_reg6_10,g10_reg11_15,g10_reg16_20,g10_reg21_25 is g10_f42_47=0x2b & g10_f0_5=0x3c & g10_reg6_10 & g10_reg11_15 & g10_reg16_20 & g10_reg21_25  {
+}

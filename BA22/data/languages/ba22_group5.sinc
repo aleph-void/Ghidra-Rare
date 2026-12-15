@@ -1,0 +1,103 @@
+# BA22 group 5: bn.mlwz/msw/mld/msd/lwza/swa memory-access instructions
+# (group nibble 0x5, all 3 bytes)
+#
+# VALIDATED Dec 2026: 2,079/2,079 group-5 instructions in V135 decode with
+# 100% exact match vs binutils (mnemonic + operands, no normalization);
+# the 853 binutils `.word` fallbacks are exact decode holes (see below).
+# See firmware/ghidra-ba22/README.md.
+#
+# Encoding layout (24-bit MSB-first token insn24; bits 23..20 = 0101):
+#   bits 19..18 (g2_sub2) sub-dispatch:
+#     0 -> b.mlwz  rD,K(rA),C     bits 17..13 rD, 12..8 rA,
+#                                  7..6 C (rev2), 5..0 K (rev6 <<2)
+#     1 -> b.msw   K(rA),rB,C     same field layout, rB in the 17..13 slot
+#     2 -> mld/msd (bit 5 selects: 0 load / 1 store):
+#              bn.mld  rD,H(rA),C   bits 7..6 C (rev2), 5 = 0,
+#                                   4..0 H (rev5, UNSIGNED, no scale)
+#              bn.msd  H(rA),rB,C   bits 5 = 1, rest as mld
+#     3 -> lwza/swa (bits 7..4 select, byte2 high nibble):
+#              b.lwza  rD,rA,L     bits 7..4 = 1100, 3..0 L
+#              b.swa   rA,rB,L     bits 7..4 = 1101, 3..0 L
+#                                   L = rev4, SIGNED (4-bit), <<2
+#   Registers are plain MSB-first 5-bit (g2_rD/g2_rA attaches reused).
+#   Note swa's disassembly operand order is rA (bits 12..8) FIRST, then rB
+#   (bits 17..13) - pyba2 "rA,rB,L", objdump confirms.
+#
+# Reuse: g2_sub2/g2_rD/g2_rA/g2_b7/g2_b6/g2_b5/kraw from the shared token;
+# group 2's K constructor IS group 5's K (rev6 <<2, unsigned) - verified
+# identical semantics over all 1,688 mlwz+msw records.
+#
+# Holes (853 V135 addresses decode as objdump `.word`, 1-byte fallback):
+#   byte0 0x5C..0x5F (sub2=3) with byte2 high nibble (bits 7..4) NOT in
+#   {0xC, 0xD}. Verified bidirectionally over the full window: every hole
+#   record satisfies the predicate, no decoded record does (853/853, 0/2079).
+#   sub2=0/1/2 (byte0 0x50..0x5B) are total - no holes possible. No
+#   constructor matches the hole patterns -> Ghidra emits .byte -> probe
+#   script drops them (compare_g5.py asserts hole_ok).
+#
+# binutils encoding-string caveat (why this spec is empirical, not table-
+# derived): the ba-isa-ba2.c strings for this group are internally
+# inconsistent - e.g. mld "0x5 10 DD DDDA AAAA CC0H HHHH" describes 25 bits
+# with letter A used 6 times (letter table says 5) and get_insn_len floors
+# 25/8 = 3 bytes. The layout above was derived from objdump ground truth
+# (model_g5.py, 100% on all 2,079 records) and agrees with the letter table
+# lengths/shifts (C:2<<0, K:6<<2, H:5<<0, L:4 SIG<<2) once the extra A is
+# dropped. Do not "fix" fields by re-reading the buggy strings.
+#
+# Naming: objdump prints b.mlwz/b.msw/b.lwza/b.swa but keeps bn.mld/bn.msd
+# (EQFLAG_DISAS equiv layer, same phenomenon as group 3's mfspr/mtspr and
+# group 4's all-b.* renaming). Ground truth is authoritative.
+#
+# pcode policy: ALL SIX get EMPTY pcode. pyba2 marks every group-5 entry
+# "#TODO: unknown" with NO ESIL (unlike group 2's loads/stores), and the
+# C selector's meaning (burst count? channel? size code?) is unconfirmed -
+# faking load/store semantics would poison the decompiler. Phase 1 is
+# disassembly-only; revisit with firmware call-site evidence.
+
+# C: 2-bit LSB-first selector (mlwz/msw/mld/msd), UNSIGNED, unscaled.
+C2: cval is g5_craw [
+  cval = ((g5_craw & 0x1) << 1) | ((g5_craw & 0x2) >> 1);
+] {
+  export *[const]:4 cval;
+}
+
+# H: 5-bit LSB-first mld/msd offset, UNSIGNED, unscaled. rev5: hraw bit k
+# -> H bit (4-k).
+H5: hval is g5_hraw [
+  hval = ((g5_hraw & 0x01) << 4) | ((g5_hraw & 0x02) << 2) | ((g5_hraw & 0x04) >> 0) |
+         ((g5_hraw & 0x08) >> 2) | ((g5_hraw & 0x10) >> 4);
+] {
+  export *[const]:4 hval;
+}
+
+# L: 4-bit LSB-first lwza/swa offset, SIGNED, <<2. Letter table: L = SIG|LSB,
+# len 4, shift 2 => display = sext4(rev4(raw)) << 2. The <<2 is folded into
+# the reversal shifts (bit k -> position 5-k) and the sign extension becomes
+# sext6 (^0x20 - 0x20) - mathematically identical, but avoids shifting a
+# NEGATIVE value in sleigh eval (untested territory; group 0/4 only ever
+# sign-extended last). Hand-verified on all 7 lwza/swa instances.
+L4: lval is g5_lraw [
+  lval = ( ( ((g5_lraw & 0x1) << 5) | ((g5_lraw & 0x2) << 3) | ((g5_lraw & 0x4) << 1) | ((g5_lraw & 0x8) >> 1) ) ^ 0x20 ) - 0x20;
+] {
+  export *[const]:4 lval;
+}
+
+# --- sub2 = 0: b.mlwz rD,K(rA),C ---
+# Empty pcode (see header: pyba2 TODO, C semantics unconfirmed).
+:b.mlwz g2_rD,K(g2_rA),C2 is g2_grp4=5 & g2_sub2=0 & g2_rD & g2_rA & K & C2 { }
+
+# --- sub2 = 1: b.msw K(rA),rB,C ---
+:b.msw K(g2_rA),g2_rD,C2 is g2_grp4=5 & g2_sub2=1 & g2_rD & g2_rA & K & C2 { }
+
+# --- sub2 = 2, bit5 = 0: bn.mld rD,H(rA),C ---
+:bn.mld g2_rD,H5(g2_rA),C2 is g2_grp4=5 & g2_sub2=2 & g2_b5=0 & g2_rD & g2_rA & C2 & H5 { }
+
+# --- sub2 = 2, bit5 = 1: bn.msd H(rA),rB,C ---
+:bn.msd H5(g2_rA),g2_rD,C2 is g2_grp4=5 & g2_sub2=2 & g2_b5=1 & g2_rD & g2_rA & C2 & H5 { }
+
+# --- sub2 = 3, bits 7..4 = 1100: b.lwza rD,rA,L ---
+:b.lwza g2_rD,g2_rA,L4 is g2_grp4=5 & g2_sub2=3 & g2_b7=1 & g2_b6=1 & g2_b5=0 & g5_b4=0 & g2_rD & g2_rA & L4 { }
+
+# --- sub2 = 3, bits 7..4 = 1101: b.swa rA,rB,L ---
+# operand order: rA (bits 12..8) first, rB (bits 17..13 slot) second.
+:b.swa g2_rA,g2_rD,L4 is g2_grp4=5 & g2_sub2=3 & g2_b7=1 & g2_b6=1 & g2_b5=0 & g5_b4=1 & g2_rD & g2_rA & L4 { }

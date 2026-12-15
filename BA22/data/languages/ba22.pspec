@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processor_spec>
+  <programcounter register="PC"/>
+  <!--
+    Memory map is not fully confirmed yet (phase-1 TODO).
+    Known reference points from firmware analysis:
+      code/dispatcher   ~0x0001114A
+      flash config      0x027000, OTA transfer 0x028000
+      device config     0x3f9000, auth key 0x3fa010
+      extended status   0x7dc000
+      global data base  r2 = 0x802C58
+    Blocks below are placeholders; import the extracted image at its mapped
+    address and refine once the memory map is confirmed.
+  -->
+  <default_memory_blocks>
+    <!--
+      NOTE: no flash/code block is declared here on purpose. Ghidra's raw
+      importer already creates a memory block at the load address for the
+      imported image; declaring a language "flash" block at 0x0 makes it
+      collide with that block ("Failed to add language defined memory block
+      due to conflict: flash: start_address=0x0 ...") and Ghidra drops it.
+      The code region is therefore whatever the importer maps (the extracted
+      V135 image), and known sub-regions are documented here for reference:
+        code/dispatcher ~0x1114A   config 0x27000   OTA 0x28000
+        E-card 0x2d000             settings 0x2f000 device cfg 0x3f9000
+        auth key 0x3fa010          extended status 0x7dc000
+      Only the RAM window below is declared; it never overlaps an import at
+      0x0 and tells Ghidra where the r2=0x802C58 data base lives.
+    -->
+    <memory_block name="RAM" start_address="0x800000" length="0x10000" initialized="false"/>
+  </default_memory_blocks>
+</processor_spec>

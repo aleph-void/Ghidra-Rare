@@ -1,0 +1,168 @@
+# BA22 group 4: b.*/bn.* branch & jump instructions (group nibble 0x4)
+#
+# VALIDATED Dec 2026: 36,103/36,103 group-4 instructions in V135 decode
+# with 100% exact match vs binutils (mnemonic + operands, no normalization);
+# the 617 binutils `.word` fallbacks are exact decode holes (see below).
+# See firmware/ghidra-ba22/README.md.
+#
+# Encoding layout (24-bit MSB-first token insn24, binutils ba-isa-ba2.c
+# lines 178-204 = pyba2 decorators, identical; all group-4 instructions
+# are 3 bytes):
+#   byte0 = 0x40..0x45 : compare-with-immediate, one mnemonic per byte0:
+#       0x40 beqi / 0x41 bnei / 0x42 bgesi / 0x43 bgtsi / 0x44 blesi / 0x45 bltsi
+#       bits 15..13 E (raw, LSB-first 3-bit imm), bits 12..8 rB, bits 7..0 P
+#   byte0 = 0x46       : b.j,     bits 15..0 Z (raw, LSB-first 16-bit offset)
+#   byte0 = 0x47       : sub-family by byte1 high nibble (g4_sel):
+#       2..7  : b.bf/bnf/bo/bno/bc/bnc, bits 11..0 S (raw, LSB-first 12-bit)
+#       10..12: b.entri/b.reti/b.rtnei, bits 11..8 F (raw, LSB-first 4-bit),
+#               bits 7..0 N (plain unsigned rev8 - reuses group 2's N)
+#       13    : bits 9..8 (g4_xy) 00 b.return / 01 b.jalr / 10 b.jr
+#               (jalr/jr rA = bits 7..3 = g3_rB position; bits 2..0 WILD)
+#   byte0 = 0x48..0x4B : b.jal, bits 19..18 = 10 (g2_sub2=2),
+#       s = bits 17..0 (raw, LSB-first 18-bit signed offset)
+#
+# Holes (617 V135 addresses decode as objdump `.word`, 1-byte fallback):
+#   0x4C..0x4F (bits 19..18 = 11), 0x47 with sel in {0,1,8,9,E,F},
+#   and 0x47 sel=D xy=3. Verified: the predicted hole set matches the
+#   objdump `.word` record set EXACTLY (617/617, both directions).
+#   No constructor matches them -> Ghidra emits .byte -> probe script
+#   drops them (compare_g4.py asserts hole_ok).
+#
+# Target convention (VALIDATED over all branch records; pyba2 ESIL
+# "3,{P},-,pc,+=" style expressions are WRONG - do not resurrect them,
+# same lesson as group 0's bt.j T):
+#   target = insn_addr + sextN(revN(raw))   for P(8) / Z(16) / S(12) / s(18)
+#   Evidence: 100% operand match vs binutils over 24,478 branch-with-target
+#   records incl. 6,103 negative jal offsets; min printed target 0xc9
+#   (never negative -> no wraparound ambiguity).
+#
+# Display conventions (validated): E unsigned 0..7 (rev3), F unsigned
+# 0..15 (rev4), N unsigned (group 2's N constructor), targets as absolute
+# `0x...` via the group 0 T idiom (disassembly action folds revN + sign
+# extension + inst_start; `export *[const]:4` prints signed hex like
+# objdump). Registers: compare rB = bits 12..8 (g2_rA position), jalr/jr
+# rA = bits 7..3 (g3_rB position) - both reuse existing attached fields.
+#
+# Naming: binutils/pyba2 entries are "bn.*" but objdump prints every
+# group-4 mnemonic as "b.*" (EQFLAG_DISAS equiv layer; unlike group 3's
+# mfspr/mtspr, no bn.* name survives here). Ground truth confirms.
+#
+# pcode policy (phase 1 = disassembly-only): unconditional jumps get the
+# verified PC assignment (b.j, b.jal, b.jr, b.jalr); everything else gets
+# EMPTY pcode - conditional-branch flag semantics ($z/$o/$c/fl bit layout,
+# which pairs with group 3's sfeq* fl writes) and the entri/reti frame
+# ops are unconfirmed TODOs in pyba2, and faking them would poison the
+# decompiler. b.return is left empty too (pyba2: "same as 'jr lr'?" -
+# unconfirmed). r9 = link register follows pyba2's "$lr/R9" comments +
+# OpenRISC convention; TODO: confirm against firmware call sites.
+# BA_IF_DELAY: BA2 has delayed branches; delay-slot placement is not yet
+# modeled (affects pcode/decompiler control flow, not boundaries).
+
+# E: 3-bit LSB-first compare immediate, UNSIGNED (LetterCodes: LSB).
+E3: eval is g4_eraw [
+  eval = (((g4_eraw & 0x1) << 2) | (g4_eraw & 0x2) | ((g4_eraw & 0x4) >> 2));
+] {
+  export *[const]:4 eval;
+}
+
+# P: 8-bit LSB-first branch offset, SIGNED, ABSOLUTE (SIG|REL|LSB).
+# Same bit-reversal as group 2's N / group 3's O over nraw (bits 7..0),
+# group 0 G sign-extension idiom, plus inst_start (group 0 T idiom).
+P8: pval is nraw [
+  pval = inst_start + ( ( ((nraw & 0x01) << 7) | ((nraw & 0x02) << 5) | ((nraw & 0x04) << 3) | ((nraw & 0x08) << 1) |
+            ((nraw & 0x10) >> 1) | ((nraw & 0x20) >> 3) | ((nraw & 0x40) >> 5) | ((nraw & 0x80) >> 7) ) ^ 0x80 ) - 0x80;
+] {
+  export *[const]:4 pval;
+}
+
+# Z: 16-bit LSB-first b.j offset, SIGNED, ABSOLUTE (SIG|REL|LSB).
+Z16: zval is g4_zraw [
+  zval = inst_start + ( ( ((g4_zraw & 0x0001) << 15) | ((g4_zraw & 0x0002) << 13) | ((g4_zraw & 0x0004) << 11) | ((g4_zraw & 0x0008) << 9) |
+              ((g4_zraw & 0x0010) << 7) | ((g4_zraw & 0x0020) << 5) | ((g4_zraw & 0x0040) << 3) | ((g4_zraw & 0x0080) << 1) |
+              ((g4_zraw & 0x0100) >> 1) | ((g4_zraw & 0x0200) >> 3) | ((g4_zraw & 0x0400) >> 5) | ((g4_zraw & 0x0800) >> 7) |
+              ((g4_zraw & 0x1000) >> 9) | ((g4_zraw & 0x2000) >> 11) | ((g4_zraw & 0x4000) >> 13) | ((g4_zraw & 0x8000) >> 15) ) ^ 0x8000 ) - 0x8000;
+] {
+  export *[const]:4 zval;
+}
+
+# S: 12-bit LSB-first flag-branch offset, SIGNED, ABSOLUTE (SIG|REL|LSB).
+S12: sval is g4_sraw [
+  sval = inst_start + ( ( ((g4_sraw & 0x001) << 11) | ((g4_sraw & 0x002) << 9) | ((g4_sraw & 0x004) << 7) | ((g4_sraw & 0x008) << 5) |
+              ((g4_sraw & 0x010) << 3) | ((g4_sraw & 0x020) << 1) |
+              ((g4_sraw & 0x040) >> 1) | ((g4_sraw & 0x080) >> 3) | ((g4_sraw & 0x100) >> 5) | ((g4_sraw & 0x200) >> 7) |
+              ((g4_sraw & 0x400) >> 9) | ((g4_sraw & 0x800) >> 11) ) ^ 0x800 ) - 0x800;
+] {
+  export *[const]:4 sval;
+}
+
+# F: 4-bit LSB-first entri-family GPR count, UNSIGNED (LetterCodes: LSB).
+F4: fval is g4_fraw [
+  fval = (((g4_fraw & 0x1) << 3) | ((g4_fraw & 0x2) << 1) | ((g4_fraw & 0x4) >> 1) | ((g4_fraw & 0x8) >> 3));
+] {
+  export *[const]:4 fval;
+}
+
+# J: 18-bit LSB-first jal offset, SIGNED, ABSOLUTE (SIG|REL|LSB).
+# Named J18 to avoid confusion with group 2's J (5-bit <<3 load/store
+# offset); pyba2's letter for jal is lowercase 's'.
+J18: j18val is g4_j18 [
+  j18val = inst_start + ( ( ((g4_j18 & 0x00001) << 17) | ((g4_j18 & 0x00002) << 15) | ((g4_j18 & 0x00004) << 13) | ((g4_j18 & 0x00008) << 11) |
+              ((g4_j18 & 0x00010) << 9) | ((g4_j18 & 0x00020) << 7) | ((g4_j18 & 0x00040) << 5) | ((g4_j18 & 0x00080) << 3) |
+              ((g4_j18 & 0x00100) << 1) |
+              ((g4_j18 & 0x00200) >> 1) | ((g4_j18 & 0x00400) >> 3) | ((g4_j18 & 0x00800) >> 5) | ((g4_j18 & 0x01000) >> 7) |
+              ((g4_j18 & 0x02000) >> 9) | ((g4_j18 & 0x04000) >> 11) | ((g4_j18 & 0x08000) >> 13) | ((g4_j18 & 0x10000) >> 15) |
+              ((g4_j18 & 0x20000) >> 17) ) ^ 0x20000 ) - 0x20000;
+] {
+  export *[const]:4 j18val;
+}
+
+# --- byte0 0x40..0x45: compare-with-immediate (rB, E, target) ---
+# Empty pcode: flag ($z etc.) bit layout unconfirmed (see header).
+:b.beqi  g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=0 & g2_rA & E3 & P8 { }
+:b.bnei  g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=1 & g2_rA & E3 & P8 { }
+:b.bgesi g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=2 & g2_rA & E3 & P8 { }
+:b.bgtsi g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=3 & g2_rA & E3 & P8 { }
+:b.blesi g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=4 & g2_rA & E3 & P8 { }
+:b.bltsi g2_rA,E3,P8 is g2_grp4=4 & g4_b0lo=5 & g2_rA & E3 & P8 { }
+
+# --- byte0 0x46: unconditional jump ---
+:b.j Z16 is g2_grp4=4 & g4_b0lo=6 & Z16 {
+  PC = Z16;
+}
+
+# --- byte0 0x47, sel 2..7: branch-on-flag (S target) ---
+# ESIL pairs these with group 3's sfeq* fl writes (bf: fl==1, bnf: fl==0,
+# bo/bno/bc/bnc: $o/$c) - flag layout unconfirmed, empty pcode.
+:b.bf  S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=2  & S12 { }
+:b.bnf S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=3  & S12 { }
+:b.bo  S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=4  & S12 { }
+:b.bno S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=5  & S12 { }
+:b.bc  S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=6  & S12 { }
+:b.bnc S12 is g2_grp4=4 & g4_b0lo=7 & g4_sel=7  & S12 { }
+
+# --- byte0 0x47, sel 10..12: frame push/pop (F GPRs, N words) ---
+# pyba2 TODOs (prologue/epilogue frame construction); empty pcode.
+# N = plain unsigned rev8(byte3) - group 2's N constructor over nraw.
+:b.entri F4,N is g2_grp4=4 & g4_b0lo=7 & g4_sel=10 & F4 & N { }
+:b.reti  F4,N is g2_grp4=4 & g4_b0lo=7 & g4_sel=11 & F4 & N { }
+:b.rtnei F4,N is g2_grp4=4 & g4_b0lo=7 & g4_sel=12 & F4 & N { }
+
+# --- byte0 0x47, sel 13: register jumps (xy = bits 9..8) ---
+# b.return: pyba2 "same as 'jr lr'?" - unconfirmed, empty pcode.
+:b.return is g2_grp4=4 & g4_b0lo=7 & g4_sel=13 & g4_xy=0 { }
+# b.jalr: lr = next insn, pc = rA. r9 = lr per pyba2 "$lr/R9" comments +
+# OpenRISC convention (TODO: confirm against firmware call sites).
+:b.jalr g3_rB is g2_grp4=4 & g4_b0lo=7 & g4_sel=13 & g4_xy=1 & g3_rB {
+  r9 = PC + 3;
+  PC = g3_rB;
+}
+:b.jr g3_rB is g2_grp4=4 & g4_b0lo=7 & g4_sel=13 & g4_xy=2 & g3_rB {
+  PC = g3_rB;
+}
+
+# --- byte0 0x48..0x4B: b.jal (18-bit signed offset, g2_sub2=2) ---
+# lr = next insn (r9 convention, same TODO as jalr), pc = absolute target.
+:b.jal J18 is g2_grp4=4 & g2_sub2=2 & J18 {
+  r9 = PC + 3;
+  PC = J18;
+}

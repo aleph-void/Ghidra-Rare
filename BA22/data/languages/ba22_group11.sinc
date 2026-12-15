@@ -1,0 +1,162 @@
+# ba22_group11.sinc - group 11: 6-byte coprocessor ops (bw.cop*)
+#   (group nibble 0xB: byte0 0xb0..0xbf, 48-bit MSB-first insn48 token)
+#
+# Encoding families (binutils ba-isa-ba2.c group-11 rows, 3 entries;
+# selector = pattern bitpos 4..5 = byte0 bits 4..5):
+#   b0-b3  00 b.copdss rD,rA,rB,y  rD=bits 6..10, rA=bits 11..15,
+#          rB=bits 16..20, y=bits 21..47 (rev27, unsigned)
+#   b4-b7  01 b.copd   rD,g,H      rD=bits 6..10, H=bits 11..15
+#          (rev5, unsigned), g=bits 16..47 (rev32, signed raw)
+#   b8-bb  10 b.cop    g,x         g=bits 16..47 (rev32, signed raw),
+#          x=bits 6..15 (rev10, unsigned)
+#   bc-bf  11 -> decode HOLE (128 GT records, 1-byte .word)
+#
+# Display rules (verified vs objdump ground truth, 468/468):
+#   REG fields print rN (attach variables). LSB immediate fields are
+#   bit-reversed (rev_n); SIG letters sign-extend (print -0x... when
+#   negative — g in copd/cop); H/x/y print unsigned. No REL letters,
+#   no PC fold in this group.
+#
+# pcode: phase-1 display-only. copdss/copd/cop are coprocessor ops
+# with unverified semantics — every constructor has an empty body
+# (same precedent as groups 7/10).
+#
+# Holes: byte0 0xbc..0xbf (selector 11) matches no constructor ->
+# Ghidra emits no instruction (GT .word records absent).
+
+# --- register name attachment (prints rN instead of 0xN) ---
+# register field g11_reg6_10 (bitpos 6..10, MSB-first; letters D)
+attach variables [ g11_reg6_10 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g11_reg11_15 (bitpos 11..15, MSB-first; letters A)
+attach variables [ g11_reg11_15 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g11_reg16_20 (bitpos 16..20, MSB-first; letters B)
+attach variables [ g11_reg16_20 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# --- immediate display constructors (raw field = MSB-first window read;
+#     rev_n maps pattern char i -> value bit i; SIG sexts from bit n-1) ---
+# H: 5-bit, unsigned (letter table: LSB)
+G11H: g11hval is g11_raw_11_15 [
+  g11hval = (((g11_raw_11_15 & (0x00000001)) << 4) |
+      ((g11_raw_11_15 & (0x00000002)) << 2) |
+      ((g11_raw_11_15 & (0x00000004)) << 0) |
+      ((g11_raw_11_15 & (0x00000008)) >> 2) |
+      ((g11_raw_11_15 & (0x00000010)) >> 4));
+] {
+  export *[const]:4 g11hval;
+}
+
+# g: 32-bit, SIG signed (letter table: SIG | OPTYPE_LSB)
+G11G: g11gval is g11_raw_16_47 [
+  g11gval = (((((g11_raw_16_47 & (0x00000001)) << 31) |
+      ((g11_raw_16_47 & (0x00000002)) << 29) |
+      ((g11_raw_16_47 & (0x00000004)) << 27) |
+      ((g11_raw_16_47 & (0x00000008)) << 25) |
+      ((g11_raw_16_47 & (0x00000010)) << 23) |
+      ((g11_raw_16_47 & (0x00000020)) << 21) |
+      ((g11_raw_16_47 & (0x00000040)) << 19) |
+      ((g11_raw_16_47 & (0x00000080)) << 17) |
+      ((g11_raw_16_47 & (0x00000100)) << 15) |
+      ((g11_raw_16_47 & (0x00000200)) << 13) |
+      ((g11_raw_16_47 & (0x00000400)) << 11) |
+      ((g11_raw_16_47 & (0x00000800)) << 9) |
+      ((g11_raw_16_47 & (0x00001000)) << 7) |
+      ((g11_raw_16_47 & (0x00002000)) << 5) |
+      ((g11_raw_16_47 & (0x00004000)) << 3) |
+      ((g11_raw_16_47 & (0x00008000)) << 1) |
+      ((g11_raw_16_47 & (0x00010000)) >> 1) |
+      ((g11_raw_16_47 & (0x00020000)) >> 3) |
+      ((g11_raw_16_47 & (0x00040000)) >> 5) |
+      ((g11_raw_16_47 & (0x00080000)) >> 7) |
+      ((g11_raw_16_47 & (0x00100000)) >> 9) |
+      ((g11_raw_16_47 & (0x00200000)) >> 11) |
+      ((g11_raw_16_47 & (0x00400000)) >> 13) |
+      ((g11_raw_16_47 & (0x00800000)) >> 15) |
+      ((g11_raw_16_47 & (0x01000000)) >> 17) |
+      ((g11_raw_16_47 & (0x02000000)) >> 19) |
+      ((g11_raw_16_47 & (0x04000000)) >> 21) |
+      ((g11_raw_16_47 & (0x08000000)) >> 23) |
+      ((g11_raw_16_47 & (0x10000000)) >> 25) |
+      ((g11_raw_16_47 & (0x20000000)) >> 27) |
+      ((g11_raw_16_47 & (0x40000000)) >> 29) |
+      ((g11_raw_16_47 & (0x80000000)) >> 31)) ^ (1 << 31)) - (1 << 31));
+] {
+  export *[const]:4 g11gval;
+}
+
+# y: 27-bit, unsigned (letter table: LSB)
+G11Y: g11yval is g11_raw_21_47 [
+  g11yval = (((g11_raw_21_47 & (0x00000001)) << 26) |
+      ((g11_raw_21_47 & (0x00000002)) << 24) |
+      ((g11_raw_21_47 & (0x00000004)) << 22) |
+      ((g11_raw_21_47 & (0x00000008)) << 20) |
+      ((g11_raw_21_47 & (0x00000010)) << 18) |
+      ((g11_raw_21_47 & (0x00000020)) << 16) |
+      ((g11_raw_21_47 & (0x00000040)) << 14) |
+      ((g11_raw_21_47 & (0x00000080)) << 12) |
+      ((g11_raw_21_47 & (0x00000100)) << 10) |
+      ((g11_raw_21_47 & (0x00000200)) << 8) |
+      ((g11_raw_21_47 & (0x00000400)) << 6) |
+      ((g11_raw_21_47 & (0x00000800)) << 4) |
+      ((g11_raw_21_47 & (0x00001000)) << 2) |
+      ((g11_raw_21_47 & (0x00002000)) << 0) |
+      ((g11_raw_21_47 & (0x00004000)) >> 2) |
+      ((g11_raw_21_47 & (0x00008000)) >> 4) |
+      ((g11_raw_21_47 & (0x00010000)) >> 6) |
+      ((g11_raw_21_47 & (0x00020000)) >> 8) |
+      ((g11_raw_21_47 & (0x00040000)) >> 10) |
+      ((g11_raw_21_47 & (0x00080000)) >> 12) |
+      ((g11_raw_21_47 & (0x00100000)) >> 14) |
+      ((g11_raw_21_47 & (0x00200000)) >> 16) |
+      ((g11_raw_21_47 & (0x00400000)) >> 18) |
+      ((g11_raw_21_47 & (0x00800000)) >> 20) |
+      ((g11_raw_21_47 & (0x01000000)) >> 22) |
+      ((g11_raw_21_47 & (0x02000000)) >> 24) |
+      ((g11_raw_21_47 & (0x04000000)) >> 26));
+] {
+  export *[const]:4 g11yval;
+}
+
+# x: 10-bit, unsigned (letter table: LSB)
+G11X: g11xval is g11_raw_6_15 [
+  g11xval = (((g11_raw_6_15 & (0x00000001)) << 9) |
+      ((g11_raw_6_15 & (0x00000002)) << 7) |
+      ((g11_raw_6_15 & (0x00000004)) << 5) |
+      ((g11_raw_6_15 & (0x00000008)) << 3) |
+      ((g11_raw_6_15 & (0x00000010)) << 1) |
+      ((g11_raw_6_15 & (0x00000020)) >> 1) |
+      ((g11_raw_6_15 & (0x00000040)) >> 3) |
+      ((g11_raw_6_15 & (0x00000080)) >> 5) |
+      ((g11_raw_6_15 & (0x00000100)) >> 7) |
+      ((g11_raw_6_15 & (0x00000200)) >> 9));
+] {
+  export *[const]:4 g11xval;
+}
+
+# --- instruction constructors (one per table entry; fixed-bit runs first,
+#     then operand bindings; entries are pairwise disjoint) ---
+# bw.copdss rD,rA,rB,y
+:b.copdss g11_reg6_10,g11_reg11_15,g11_reg16_20,G11Y is g11_f42_47=0x2c & g11_reg6_10 & g11_reg11_15 & g11_reg16_20 & G11Y  {
+}
+
+# bw.copd rD,g,H
+:b.copd g11_reg6_10,G11G,G11H is g11_f42_47=0x2d & g11_reg6_10 & G11G & G11H  {
+}
+
+# bw.cop g,x
+:b.cop G11G,G11X is g11_f42_47=0x2e & G11G & G11X  {
+}

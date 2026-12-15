@@ -1,0 +1,70 @@
+# BA22 (Beyond Semiconductor BA2x core, as used in Beken BK32xx BLE SoCs)
+# SLEIGH specification. See README.md for sources, provenance and results.
+#
+# Sources of truth:
+#   - GravisZro/BA2-toolchain, binutils-2.22-ba-r33675: bfd/ba-isa-ba2.c
+#     (opcode table), include/ba-isa.h (CPU model). ba-elf-objdump is the
+#     ground-truth oracle, run as a black box. NOTE: the encoding models
+#     were derived by READING the GPL-2.0 binutils tables; see the
+#     provenance/license section of README.md before reusing this module.
+#   - alephsecurity/pyba2 isa/instructions.py (258 instructions, encodings;
+#     unlicensed, dormant since 2019; its ESIL is entirely "TODO").
+#
+# Encoding model:
+#   - Instructions are 2-6 bytes, dispatched by the top 4 bits (group
+#     nibble): 13 groups (0, 2-13); nibbles 1, E, F are holes.
+#   - Encoding strings are MSB-first bit concatenation of bytes in fetch
+#     order  =>  big-endian token layout matches the reference bitstream.
+#   - Operand fields flagged LSB (most immediates) are stored LSB-first:
+#     first bit in stream = LSB of value. Handled by reversing bit order
+#     in constructors (see ba22_group0.sinc).
+#
+# STATUS: phase 1 (disassembly only). All 13 groups (0, 2-13) validated
+# 100% exact-match vs ba-elf-objdump over the full V135 firmware image
+# (295,306 instruction slots); groups 1/14/15 confirmed hole-only. P-code
+# is display-only except load/store (groups 8, 12) and group-13 PC/addi
+# constructors. See README.md.
+
+define endian=big;
+# Instructions start at ARBITRARY byte offsets (variable-width 2-6B ISA):
+# 43,050 of 89,478 group-0 instructions in V135 sit at odd addresses, and
+# b.j targets confirm those odd boundaries are real. alignment=2 made
+# DisassembleCommand round odd starts DOWN to even addresses (where
+# auto-analysis may have defined a code unit -> silent failure), so odd
+# addresses could never be probed. Must stay 1.
+define alignment=1;
+
+define space ram type=ram_space size=4 default;
+define space register type=register_space size=4;
+
+# 32 general-purpose registers (MAX_GPRS 32 in ba-isa.h), 32-bit
+define register offset=0x000 size=4 [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+define register offset=0x100 size=4 [ PC ];
+
+# Artificial stack pointer - BA22 has no dedicated SP register in the
+# ISA docs; real convention (if any) to be confirmed from firmware.
+# TODO(phase-2): verify against mfspr/mtspr usage; remove if wrong.
+define register offset=0x104 size=4 [ SP ];
+
+# Condition flags (comparison/branch groups write these). TODO: layout.
+define register offset=0x108 size=1 [ fl ];
+
+@include "ba22_group0.sinc"
+@include "ba22_group2.sinc"
+@include "ba22_group3.sinc"
+@include "ba22_group4.sinc"
+@include "ba22_group5.sinc"
+@include "ba22_group6.sinc"
+@include "ba22_group7.sinc"
+@include "ba22_group8.sinc"
+@include "ba22_group9.sinc"
+@include "ba22_group10.sinc"
+@include "ba22_group11.sinc"
+@include "ba22_group12.sinc"
+@include "ba22_group13.sinc"
