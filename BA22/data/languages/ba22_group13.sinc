@@ -1,0 +1,247 @@
+# ba22_group13.sinc - group 13: 4-byte branch/jump/imm ops (bg.*/fg.*)
+#   (group nibble 0xD: byte0 0xd0..0xdf, 32-bit MSB-first insn32 token)
+#
+# Encoding families (binutils ba-isa-ba2.c group-13 rows, 25 entries;
+# selector = sub2 (pattern bitpos 4..5) + intra-family selector bits):
+#   d0-d3  00 sel=bitpos 6..9:
+#          0000..1001  b.{beq,bne,bges,bgts,bles,blts,bgeu,bgtu,bleu,blt}i
+#                       rB=15..19, I=10..14 (rev5, signed), U=20..31
+#                       (rev12, PC-relative)
+#          1010..1111  b.{beq,bne,bges,bgts,bgeu,bgtu} rA,rB,U
+#                       A=10..14, B=15..19, U=20..31
+#   d4-d7  01 sel=bitpos 6..7: b.jal/b.j/b.bf/b.bnf  t=8..31
+#          (rev24, PC-relative)
+#   d8-db  10 b.addi rD,rA,Y  D=6..10, A=11..15, Y=16..31 (rev16, signed)
+#   dc-df  11 byte0 must be 0xdc (bitpos 6..7=00) else HOLE;
+#          sel=bitpos 8..9: f.{beq,bne,bge,bgt}.s rA,rB,U
+#          A=10..14, B=15..19, U=20..31
+#
+# Holes: byte0 0xdd/0xde/0xdf (133 GT records) match no constructor.
+#
+# Display rules (verified vs objdump ground truth, 24293/24293):
+#   I, Y are SIG|LSB: display = sext_n(rev_n(raw)), printed signed.
+#   U, t are SIG|REL|LSB: display = (inst_start + sext_n(rev_n(raw)))
+#   & 0xFFFFFFFF, printed unsigned (32-bit mask is load-bearing).
+#
+# pcode: cond branches / bf / bnf / fg.*.s empty (flag + float-compare
+# semantics unverified); b.jal/b.j assign PC = target; b.addi computes
+# rD = rA + Y (group-9 precedent).
+
+# --- register name attachment (prints rN instead of 0xN) ---
+# register field g13_reg6_10 (bitpos 6..10, MSB-first; letters D)
+attach variables [ g13_reg6_10 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g13_reg10_14 (bitpos 10..14, MSB-first; letters A)
+attach variables [ g13_reg10_14 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g13_reg11_15 (bitpos 11..15, MSB-first; letters A)
+attach variables [ g13_reg11_15 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+# register field g13_reg15_19 (bitpos 15..19, MSB-first; letters B)
+attach variables [ g13_reg15_19 ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# --- immediate display constructors (raw field = MSB-first window read;
+#     rev_n maps pattern char i -> value bit i; SIG sexts from bit n-1;
+#     REL letters fold inst_start in and mask to 32 bits) ---
+# I: 5-bit, SIG (letter table: SIG | OPTYPE_LSB)
+G13I: g13ival is g13_raw_10_14 [
+  g13ival = (((((g13_raw_10_14 & (0x00000001)) << 4) |
+      ((g13_raw_10_14 & (0x00000002)) << 2) |
+      ((g13_raw_10_14 & (0x00000004)) << 0) |
+      ((g13_raw_10_14 & (0x00000008)) >> 2) |
+      ((g13_raw_10_14 & (0x00000010)) >> 4)) ^ (1 << 4)) - (1 << 4));
+] {
+  export *[const]:4 g13ival;
+}
+
+# U: 12-bit, SIG REL (PC-target) (letter table: SIG | OPTYPE_REL | OPTYPE_LSB)
+G13U: g13uval is g13_raw_20_31 [
+  g13uval = (inst_start + (((((g13_raw_20_31 & (0x00000001)) << 11) |
+      ((g13_raw_20_31 & (0x00000002)) << 9) |
+      ((g13_raw_20_31 & (0x00000004)) << 7) |
+      ((g13_raw_20_31 & (0x00000008)) << 5) |
+      ((g13_raw_20_31 & (0x00000010)) << 3) |
+      ((g13_raw_20_31 & (0x00000020)) << 1) |
+      ((g13_raw_20_31 & (0x00000040)) >> 1) |
+      ((g13_raw_20_31 & (0x00000080)) >> 3) |
+      ((g13_raw_20_31 & (0x00000100)) >> 5) |
+      ((g13_raw_20_31 & (0x00000200)) >> 7) |
+      ((g13_raw_20_31 & (0x00000400)) >> 9) |
+      ((g13_raw_20_31 & (0x00000800)) >> 11)) ^ (1 << 11)) - (1 << 11))) & 0xFFFFFFFF;
+] {
+  export *[const]:4 g13uval;
+}
+
+# t: 24-bit, SIG REL (PC-target) (letter table: SIG | OPTYPE_REL | OPTYPE_LSB)
+G13T: g13tval is g13_raw_8_31 [
+  g13tval = (inst_start + (((((g13_raw_8_31 & (0x00000001)) << 23) |
+      ((g13_raw_8_31 & (0x00000002)) << 21) |
+      ((g13_raw_8_31 & (0x00000004)) << 19) |
+      ((g13_raw_8_31 & (0x00000008)) << 17) |
+      ((g13_raw_8_31 & (0x00000010)) << 15) |
+      ((g13_raw_8_31 & (0x00000020)) << 13) |
+      ((g13_raw_8_31 & (0x00000040)) << 11) |
+      ((g13_raw_8_31 & (0x00000080)) << 9) |
+      ((g13_raw_8_31 & (0x00000100)) << 7) |
+      ((g13_raw_8_31 & (0x00000200)) << 5) |
+      ((g13_raw_8_31 & (0x00000400)) << 3) |
+      ((g13_raw_8_31 & (0x00000800)) << 1) |
+      ((g13_raw_8_31 & (0x00001000)) >> 1) |
+      ((g13_raw_8_31 & (0x00002000)) >> 3) |
+      ((g13_raw_8_31 & (0x00004000)) >> 5) |
+      ((g13_raw_8_31 & (0x00008000)) >> 7) |
+      ((g13_raw_8_31 & (0x00010000)) >> 9) |
+      ((g13_raw_8_31 & (0x00020000)) >> 11) |
+      ((g13_raw_8_31 & (0x00040000)) >> 13) |
+      ((g13_raw_8_31 & (0x00080000)) >> 15) |
+      ((g13_raw_8_31 & (0x00100000)) >> 17) |
+      ((g13_raw_8_31 & (0x00200000)) >> 19) |
+      ((g13_raw_8_31 & (0x00400000)) >> 21) |
+      ((g13_raw_8_31 & (0x00800000)) >> 23)) ^ (1 << 23)) - (1 << 23))) & 0xFFFFFFFF;
+] {
+  export *[const]:4 g13tval;
+}
+
+# Y: 16-bit, SIG (letter table: SIG | OPTYPE_LSB)
+G13Y: g13yval is g13_raw_16_31 [
+  g13yval = (((((g13_raw_16_31 & (0x00000001)) << 15) |
+      ((g13_raw_16_31 & (0x00000002)) << 13) |
+      ((g13_raw_16_31 & (0x00000004)) << 11) |
+      ((g13_raw_16_31 & (0x00000008)) << 9) |
+      ((g13_raw_16_31 & (0x00000010)) << 7) |
+      ((g13_raw_16_31 & (0x00000020)) << 5) |
+      ((g13_raw_16_31 & (0x00000040)) << 3) |
+      ((g13_raw_16_31 & (0x00000080)) << 1) |
+      ((g13_raw_16_31 & (0x00000100)) >> 1) |
+      ((g13_raw_16_31 & (0x00000200)) >> 3) |
+      ((g13_raw_16_31 & (0x00000400)) >> 5) |
+      ((g13_raw_16_31 & (0x00000800)) >> 7) |
+      ((g13_raw_16_31 & (0x00001000)) >> 9) |
+      ((g13_raw_16_31 & (0x00002000)) >> 11) |
+      ((g13_raw_16_31 & (0x00004000)) >> 13) |
+      ((g13_raw_16_31 & (0x00008000)) >> 15)) ^ (1 << 15)) - (1 << 15));
+] {
+  export *[const]:4 g13yval;
+}
+
+# --- instruction constructors (one per table entry; fixed-bit runs first,
+#     then operand bindings; entries are pairwise disjoint) ---
+# bg.beqi rB,I,U
+:b.beqi g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x340 {
+}
+
+# bg.bnei rB,I,U
+:b.bnei g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x341 {
+}
+
+# bg.bgesi rB,I,U
+:b.bgesi g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x342 {
+}
+
+# bg.bgtsi rB,I,U
+:b.bgtsi g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x343 {
+}
+
+# bg.blesi rB,I,U
+:b.blesi g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x344 {
+}
+
+# bg.bltsi rB,I,U
+:b.bltsi g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x345 {
+}
+
+# bg.bgeui rB,I,U
+:b.bgeui g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x346 {
+}
+
+# bg.bgtui rB,I,U
+:b.bgtui g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x347 {
+}
+
+# bg.bleui rB,I,U
+:b.bleui g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x348 {
+}
+
+# bg.bltui rB,I,U
+:b.bltui g13_reg15_19,G13I,G13U is g13_reg15_19 & G13I & G13U & g13_f22_31=0x349 {
+}
+
+# bg.beq rA,rB,U
+:b.beq g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34a {
+}
+
+# bg.bne rA,rB,U
+:b.bne g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34b {
+}
+
+# bg.bges rA,rB,U
+:b.bges g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34c {
+}
+
+# bg.bgts rA,rB,U
+:b.bgts g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34d {
+}
+
+# bg.bgeu rA,rB,U
+:b.bgeu g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34e {
+}
+
+# bg.bgtu rA,rB,U
+:b.bgtu g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x34f {
+}
+
+# bg.jal t
+:b.jal G13T is G13T & g13_f24_31=0xd4 {
+  PC = G13T;
+}
+
+# bg.j t
+:b.j G13T is G13T & g13_f24_31=0xd5 {
+  PC = G13T;
+}
+
+# bg.bf t
+:b.bf G13T is G13T & g13_f24_31=0xd6 {
+}
+
+# bg.bnf t
+:b.bnf G13T is G13T & g13_f24_31=0xd7 {
+}
+
+# bg.addi rD,rA,Y
+:b.addi g13_reg6_10,g13_reg11_15,G13Y is g13_reg6_10 & g13_reg11_15 & G13Y & g13_f26_31=0x36 {
+  g13_reg6_10 = g13_reg11_15 + G13Y;
+}
+
+# fg.beq.s rA,rB,U
+:f.beq.s g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x370 {
+}
+
+# fg.bne.s rA,rB,U
+:f.bne.s g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x371 {
+}
+
+# fg.bge.s rA,rB,U
+:f.bge.s g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x372 {
+}
+
+# fg.bgt.s rA,rB,U
+:f.bgt.s g13_reg10_14,g13_reg15_19,G13U is g13_reg10_14 & g13_reg15_19 & G13U & g13_f22_31=0x373 {
+}

@@ -1,0 +1,123 @@
+# BA22 group 0: bt.* 2-byte instructions (group nibble 0x0)
+#
+# Encoding layout (16-bit, MSB-first, per pyba2/binutils tables):
+#   bits 15..12 : group nibble (0000)
+#   bits 11..10 : sub-dispatch (00/01/10/11)
+#   bits  9.. 5 : rD  (5-bit register index, MSB-first)
+#   bits  4.. 0 : rA / bit4+immediate G (LSB-first where noted)
+#
+# Omitted opcodes (encode identically to higher-priority instructions in
+# both pyba2's InstructionGroupLookup order and binutils' table order, so
+# they are unreachable as distinct disassemblies anyway):
+#   bt.trap        == bt.movi r0,G   (pyba2 tries BtMovi first)
+#   bt.nop         == bt.addi r0,G   (pyba2 tries BtAddi first)
+#   bt.rfe/ei/di/sys == bt.mov r0,rX (pyba2 tries BtMov first)
+# binutils surfaces these only via its "equiv" layer (b.trap, b.nop, ...).
+#
+# SLEIGH SIZE UNITS (empirically verified, see firmware/ghidra-ba22/README.md):
+# All `:N` size annotations on exports (`export *[const]:4`) are in BYTES,
+# not bits. So `:4` = 4 bytes = 32 bits, `:2` = 16 bits, `:1` = 8 bits.
+#
+# Immediate / target display pattern (SLEIGH docs ch.7 + Hexagon/z80 idiom):
+# A constructor's `Header: display is pattern [ disasm_actions ] { sem_actions }`
+# puts `display` in the DISPLAY section - a bare identifier there is printed as
+# the operand. The `[ ... ]` disassembly action computes it with pattern
+# arithmetic (`+ - * / << >> & | ^ ~`, arbitrary-precision signed; `&`/`|` are
+# bitwise inside brackets). `export *[const]:N` then makes the value a
+# constant operand. G exports the sign-extended offset; T folds in inst_start
+# so it displays the absolute branch target.
+# NOTE: `Header:4 is ...` is WRONG - the `:4` is a display LITERAL (prints "4"),
+# not a size annotation. That was the original immediate-display bug.
+
+# NOTE: SLEIGH field syntax is (low_pos, high_pos); position 15 is the
+# first bit fetched (pyba2 stream order for big-endian tokens).
+define token insn16 (16)
+  grp4 = (12,15)
+  sub2 = (10,11)
+  rD   = (5,9)
+  rA   = (0,4)
+  bit4 = (4,4)
+  graw = (0,3)
+  jraw = (0,9)
+;
+
+attach variables [ rD ] [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+attach variables [ rA ] [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# G: 4-bit immediate, LSB-first within bits 3..0 (LetterCodes: SIG|LSB).
+# First stream bit (token bit 3) is the value's LSB; token bit 0 is MSB.
+# Disassembly action computes bit-reversal + sign-extension for display;
+# semantic export makes it available as a 32-bit constant operand.
+G: gval is graw [
+  gval = (((((graw & 0x1) << 3) | ((graw & 0x2) << 1) | ((graw & 0x4) >> 1) | ((graw & 0x8) >> 3)) ^ 0x8) - 0x8);
+] {
+  export *[const]:4 gval;
+}
+
+# T: 10-bit jump offset, LSB-first within bits 9..0 (LetterCodes: SIG|REL|LSB).
+#
+# SEMANTICS (validated against V135 firmware ground truth, Dec 2026):
+#   target = insn_addr + T   (offset from the bt.j instruction itself)
+# Evidence: (1) binutils disassembler prints memaddr + op for all OPTYPE_REL
+# operands; (2) boundary statistics over 14555 firmware b.j: convention
+# addr+T lands on instruction boundaries 69% of the time vs 35%/33% for
+# addr+2-T / addr+4-T; (3) 236 T=0 instances form trap/spin sequences
+# (b.jal panic-handler pair followed by b.j <self> = infinite loop) - only
+# addr+T makes T=0 a self-loop. NOTE: pyba2's ESIL "2,{T},-,pc,+=" is
+# inconsistent with all three and should be disregarded for bt.j.
+#
+# The disassembly action folds the LSB-first bit reversal, the 4's-complement
+# sign extension, AND the inst_start base into one expression so the operand
+# displays the ABSOLUTE target (matching binutils' `b.j 0xaddr`). The pcode
+# action therefore assigns PC = T directly (T is already absolute).
+# BA_IF_DELAY: BA2 has delayed branches; delay-slot placement (before/after)
+# is not yet modeled - affects pcode/decompiler control flow, not boundaries.
+T: tval is jraw [
+  tval = inst_start + ( ((((jraw & 0x001) << 9) | ((jraw & 0x002) << 7) |
+      ((jraw & 0x004) << 5) | ((jraw & 0x008) << 3) | ((jraw & 0x010) << 1) |
+      ((jraw & 0x020) >> 1) | ((jraw & 0x040) >> 3) | ((jraw & 0x080) >> 5) |
+      ((jraw & 0x100) >> 7) | ((jraw & 0x200) >> 9)) ^ 0x200) - 0x200 );
+] {
+  export *[const]:4 tval;
+}
+
+# bt.movi rD,G : rD = sext(G)               ESIL: {G},r{D},=
+:bt.movi rD,G is grp4=0 & sub2=0 & bit4=0 & rD & G {
+  rD = G;
+}
+
+# bt.addi rD,G : rD = rD + sext(G)          ESIL: {G},r{D},+,r{D},=
+:bt.addi rD,G is grp4=0 & sub2=0 & bit4=1 & rD & G {
+  rD = rD + G;
+}
+
+# bt.mov rD,rA : rD = rA                    ESIL: r{A},r{D},=
+:bt.mov rD,rA is grp4=0 & sub2=1 & rD & rA {
+  rD = rA;
+}
+
+# bt.add rD,rA : rD = rD + rA               ESIL: r{A},r{D},+,r{D},=
+:bt.add rD,rA is grp4=0 & sub2=2 & rD & rA {
+  rD = rD + rA;
+}
+
+# bt.j T : unconditional jump.
+# T is exported as the ABSOLUTE target (inst_start + sign-extended offset,
+# see constructor comment), so the pcode action assigns PC = T directly.
+# (pyba2's ESIL "2,{T},-,pc,+=" was disproved by firmware boundary
+# statistics and T=0 self-loop analysis - do not resurrect it.)
+# NOTE: BA_IF_DELAY - BA2 has delayed branches; delay-slot semantics are
+# not yet modeled (affects pcode/decompiler, not instruction boundaries).
+:bt.j T is grp4=0 & sub2=3 & T {
+  PC = T;
+}

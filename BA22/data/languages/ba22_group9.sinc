@@ -1,0 +1,172 @@
+# ba22_group9.sinc - group 9: 32-bit-immediate ALU + compare family
+#
+# Encoding (48-bit MSB-first token insn48, fields in ba22_group8.sinc):
+#   bits 47..44 : group nibble = 9 (1001)
+#   bits 43..42 : sub-dispatch
+#     00 -> b.addi rD,rA,g   (g = rev32 of bits 31..0, SIGNED)
+#     01 -> b.andi rD,rA,h   (h = rev32, UNSIGNED display)
+#     10 -> b.ori  rD,rA,h
+#     11 -> compare family rA,g; sel4 = bits 41..38 (bit 37 WILD):
+#            6 sfeqi  7 sfnei  8 sfgesi  9 sfgeui  A sfgtsi
+#            B sfgtui C sflesi D sfleui  E sfltsi  F sfltui
+#            sel4 <= 5 -> decode HOLE (1-byte .word fallback).
+#   bits 41..37 : rD (addi/andi/ori) / sel4 bits 41..38 (compare)
+#   bits 36..32 : rA
+#
+# Display signedness follows the constructor: G9O* sext the reversed
+# value (prints -0x... when negative, like group-3 O); G9U* does not
+# (prints unsigned, like group-8 G8O0 offsets).
+#
+# f.abs.s (EQFLAG_DISAS alias of b.andi with h == 0x7fffffff, 28
+# records in V135) is intentionally NOT modeled: modeling it would
+# create an overlapping pattern on a common encoding. Ground-truth
+# comparison treats those records as b.andi rD,rA,0x7fffffff.
+#
+# Compare pcode mirrors group 3 (fl = comparison; u-variants compare
+# the unsigned immediate). Phase-1 display-only: semantics TODO.
+
+# --- register name attachment (prints rN instead of 0xN) ---
+attach variables [ g9_rD ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+attach variables [ g9_rA ] [
+  r0 r1 r2 r3 r4 r5 r6 r7
+  r8 r9 r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# --- signed rev32 immediate (addi + compare family) ---
+G9O0: g9o0val is g9_ofraw [
+  g9o0val = (((((g9_ofraw & (0x00000001)) << 31) |
+      ((g9_ofraw & (0x00000002)) << 29) |
+      ((g9_ofraw & (0x00000004)) << 27) |
+      ((g9_ofraw & (0x00000008)) << 25) |
+      ((g9_ofraw & (0x00000010)) << 23) |
+      ((g9_ofraw & (0x00000020)) << 21) |
+      ((g9_ofraw & (0x00000040)) << 19) |
+      ((g9_ofraw & (0x00000080)) << 17) |
+      ((g9_ofraw & (0x00000100)) << 15) |
+      ((g9_ofraw & (0x00000200)) << 13) |
+      ((g9_ofraw & (0x00000400)) << 11) |
+      ((g9_ofraw & (0x00000800)) << 9) |
+      ((g9_ofraw & (0x00001000)) << 7) |
+      ((g9_ofraw & (0x00002000)) << 5) |
+      ((g9_ofraw & (0x00004000)) << 3) |
+      ((g9_ofraw & (0x00008000)) << 1) |
+      ((g9_ofraw & (0x00010000)) >> 1) |
+      ((g9_ofraw & (0x00020000)) >> 3) |
+      ((g9_ofraw & (0x00040000)) >> 5) |
+      ((g9_ofraw & (0x00080000)) >> 7) |
+      ((g9_ofraw & (0x00100000)) >> 9) |
+      ((g9_ofraw & (0x00200000)) >> 11) |
+      ((g9_ofraw & (0x00400000)) >> 13) |
+      ((g9_ofraw & (0x00800000)) >> 15) |
+      ((g9_ofraw & (0x01000000)) >> 17) |
+      ((g9_ofraw & (0x02000000)) >> 19) |
+      ((g9_ofraw & (0x04000000)) >> 21) |
+      ((g9_ofraw & (0x08000000)) >> 23) |
+      ((g9_ofraw & (0x10000000)) >> 25) |
+      ((g9_ofraw & (0x20000000)) >> 27) |
+      ((g9_ofraw & (0x40000000)) >> 29) |
+      ((g9_ofraw & (0x80000000)) >> 31)) ^ (1 << 31)) - (1 << 31));
+] {
+  export *[const]:4 g9o0val;
+}
+
+# --- unsigned rev32 immediate (andi/ori h operand, DUNSIG display) ---
+G9U0: g9u0val is g9_ofraw [
+  g9u0val = ((g9_ofraw & (0x00000001)) << 31) |
+      ((g9_ofraw & (0x00000002)) << 29) |
+      ((g9_ofraw & (0x00000004)) << 27) |
+      ((g9_ofraw & (0x00000008)) << 25) |
+      ((g9_ofraw & (0x00000010)) << 23) |
+      ((g9_ofraw & (0x00000020)) << 21) |
+      ((g9_ofraw & (0x00000040)) << 19) |
+      ((g9_ofraw & (0x00000080)) << 17) |
+      ((g9_ofraw & (0x00000100)) << 15) |
+      ((g9_ofraw & (0x00000200)) << 13) |
+      ((g9_ofraw & (0x00000400)) << 11) |
+      ((g9_ofraw & (0x00000800)) << 9) |
+      ((g9_ofraw & (0x00001000)) << 7) |
+      ((g9_ofraw & (0x00002000)) << 5) |
+      ((g9_ofraw & (0x00004000)) << 3) |
+      ((g9_ofraw & (0x00008000)) << 1) |
+      ((g9_ofraw & (0x00010000)) >> 1) |
+      ((g9_ofraw & (0x00020000)) >> 3) |
+      ((g9_ofraw & (0x00040000)) >> 5) |
+      ((g9_ofraw & (0x00080000)) >> 7) |
+      ((g9_ofraw & (0x00100000)) >> 9) |
+      ((g9_ofraw & (0x00200000)) >> 11) |
+      ((g9_ofraw & (0x00400000)) >> 13) |
+      ((g9_ofraw & (0x00800000)) >> 15) |
+      ((g9_ofraw & (0x01000000)) >> 17) |
+      ((g9_ofraw & (0x02000000)) >> 19) |
+      ((g9_ofraw & (0x04000000)) >> 21) |
+      ((g9_ofraw & (0x08000000)) >> 23) |
+      ((g9_ofraw & (0x10000000)) >> 25) |
+      ((g9_ofraw & (0x20000000)) >> 27) |
+      ((g9_ofraw & (0x40000000)) >> 29) |
+      ((g9_ofraw & (0x80000000)) >> 31);
+] {
+  export *[const]:4 g9u0val;
+}
+
+# --- sub2=0: b.addi rD = rA + g ---
+:b.addi g9_rD,g9_rA,G9O0 is g9_grp4=9 & g9_sub2=0 & g9_rD & g9_rA & G9O0 {
+  g9_rD = g9_rA + G9O0;
+}
+
+# --- sub2=1: b.andi rD = rA & h ---
+:b.andi g9_rD,g9_rA,G9U0 is g9_grp4=9 & g9_sub2=1 & g9_rD & g9_rA & G9U0 {
+  g9_rD = g9_rA & G9U0;
+}
+
+# --- sub2=2: b.ori rD = rA | h ---
+:b.ori g9_rD,g9_rA,G9U0 is g9_grp4=9 & g9_sub2=2 & g9_rD & g9_rA & G9U0 {
+  g9_rD = g9_rA | G9U0;
+}
+
+# --- sub2=3: compare family (rA vs g; u-variants use unsigned g) ---
+:b.sfeqi g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=6 & g9_rA & G9O0 {
+  fl = (g9_rA == G9O0);
+}
+
+:b.sfnei g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=7 & g9_rA & G9O0 {
+  fl = (g9_rA != G9O0);
+}
+
+:b.sfgesi g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=8 & g9_rA & G9O0 {
+  fl = (g9_rA s>= G9O0);
+}
+
+:b.sfgeui g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=9 & g9_rA & G9O0 {
+  fl = (g9_rA >= (G9O0 & 0xffffffff));
+}
+
+:b.sfgtsi g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=10 & g9_rA & G9O0 {
+  fl = (g9_rA s> G9O0);
+}
+
+:b.sfgtui g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=11 & g9_rA & G9O0 {
+  fl = (g9_rA > (G9O0 & 0xffffffff));
+}
+
+:b.sflesi g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=12 & g9_rA & G9O0 {
+  fl = (g9_rA s<= G9O0);
+}
+
+:b.sfleui g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=13 & g9_rA & G9O0 {
+  fl = (g9_rA <= (G9O0 & 0xffffffff));
+}
+
+:b.sfltsi g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=14 & g9_rA & G9O0 {
+  fl = (g9_rA s< G9O0);
+}
+
+:b.sfltui g9_rA,G9O0 is g9_grp4=9 & g9_sub2=3 & g9_sel4=15 & g9_rA & G9O0 {
+  fl = (g9_rA < (G9O0 & 0xffffffff));
+}

@@ -1,0 +1,211 @@
+# BA22 group 2: bn.* 3-byte load/store instructions (group nibble 0x2)
+#
+# VALIDATED Dec 2026: 41,061/41,061 group-2 instructions in V135 decode
+# with 100% exact match vs binutils (mnemonic + operands, no normalization).
+# See firmware/ghidra-ba22/README.md.
+#
+# Encoding layout (24-bit, MSB-first, per pyba2 decorators + binutils tables):
+#   pyba2's decorator expands the leading "0x<hex>" token via pack('hex:4')
+#   into 4 bits, then concatenates the remaining space-separated binary
+#   tokens => the ENCODING string is the literal MSB-first bit layout.
+#   bits 23..20 : group nibble (0010)
+#   bits 19..18 : sub-dispatch (00 sb / 01 lbz / 10 sh|lhz / 11 sw|lwz|lws|sd|ld)
+#   bits 17..13 : rD (load dest) or rB (store value) - plain MSB-first 5-bit reg
+#   bits 12.. 8 : rA (base register)
+#   bits  7.. 0 : displacement byte, LSB-first, scaled per access size
+#
+# Displacement letters (binutils ba-isa-ba2.c letter table = ground truth,
+# verified empirically over all 41,061 group-2 instructions in V135):
+#   N: 8 bits << 0   (sb/lbz)   rev8(byte3)            range 0x00..0xff
+#   M: 7 bits << 1   (sh/lhz)   rev7(byte3&0x7f)<<1    range 0x00..0xfe
+#   K: 6 bits << 2   (sw/lwz/lws) rev6(byte3&0x3f)<<2  range 0x00..0xfc
+#   J: 5 bits << 3   (sd/ld)    rev5(byte3&0x1f)<<3    range 0x00..0xf8
+# None carry OPTYPE_SIG => ALL group-2 offsets are UNSIGNED (binutils never
+# prints a negative group-2 offset; confirmed: 0 negative instances in V135).
+#
+# The 9 instructions partition sub2 x byte3 exhaustively: no omitted
+# opcodes, no collisions in this group (unlike group 0).
+#
+# binutils prints the "b." generic name (EQFLAG_DISAS equiv layer); pyba2
+# calls these "bn." (n = near/3-byte). The bg./bw. variants are groups 12/8.
+
+define token insn24 (24)
+  g2_grp4 = (20,23)
+  g2_sub2 = (18,19)
+  g2_rD   = (13,17)
+  g2_rA   = (8,12)
+  g2_b7   = (7,7)
+  g2_b6   = (6,6)
+  g2_b5   = (5,5)
+  nraw    = (0,7)
+  mraw    = (0,6)
+  kraw    = (0,5)
+  g2_jraw = (0,4)
+  # --- group 3 fields (ba22_group3.sinc) - same token; fields are global ---
+  g3_op5  = (13,17)  # bits 17..13 - compare dispatch (unattached twin of g2_rD)
+  g3_hi2  = (16,17)  # bits 17..16 - sub2=3 family dispatch
+  g3_mid2 = (13,14)  # bits 14..13
+  g3_rB   = (3,7)    # bits 7..3 - register operand (attach below)
+  g3_low3 = (0,2)    # bits 2..0 - ext-family op selector
+  # --- group 4 fields (ba22_group4.sinc) - same token; fields are global ---
+  g4_b0lo = (16,19)  # bits 19..16 - byte0 low nibble: 0..5 compare / 6 b.j / 7 sub-families / 8..B jal
+  g4_sel  = (12,15)  # bits 15..12 - byte1 high nibble (0x47 sub-dispatch: 2..7 flag br, A..C entri, D reg-jump)
+  g4_xy   = (8,9)    # bits 9..8   - return/jalr/jr selector within sel=D
+  g4_eraw = (13,15)  # bits 15..13 - E raw 3-bit compare immediate (LSB-first)
+  g4_zraw = (0,15)   # bits 15..0  - Z raw 16-bit b.j offset (LSB-first)
+  g4_sraw = (0,11)   # bits 11..0  - S raw 12-bit flag-branch offset (LSB-first)
+  g4_fraw = (8,11)   # bits 11..8  - F raw 4-bit entri-family GPR count (LSB-first)
+  g4_j18  = (0,17)   # bits 17..0  - jal raw 18-bit offset (LSB-first)
+  # --- group 5 fields (ba22_group5.sinc) - same token; fields are global ---
+  # group 5 reuses g2_sub2 (bits 19..18: 0 mlwz / 1 msw / 2 mld|msd / 3
+  # lwza|swa), g2_rD (bits 17..13), g2_rA (bits 12..8), kraw (bits 5..0 =
+  # group 2's K, SAME rev6<<2 semantics) and g2_b7/g2_b6/g2_b5 static bits.
+  g5_craw = (6,7)   # bits 7..6 - C 2-bit selector (LSB-first, rev2)
+  g5_hraw = (0,4)   # bits 4..0 - H 5-bit mld/msd offset (LSB-first, rev5, unscaled)
+  g5_lraw = (0,3)   # bits 3..0 - L 4-bit lwza/swa offset (LSB-first, rev4, SIGNED <<2)
+  g5_b4   = (4,4)   # bit 4 - lwza(0)/swa(1) selector within bits 7..4 = 11x0/11x1
+  # --- group 6 fields (ba22_group6.sinc) - same token; fields are global ---
+  # group 6 reuses g2_grp4/g2_sub2/g2_rD/g2_rA/g3_rB. sel3=bits 2..0,
+  # isel=bits 1..0 (bit 2 is a WILDCARD for the imm-shift family - proven
+  # by 608 V135 records with bit2=1). g6_mac5 is the unattached twin of
+  # g2_rD (same g3_op5 idiom): MAC selector occupies bits 17..13 when
+  # sub2=1 & sel3=6; holes are mac5 >= 12.
+  g6_sel3 = (0,2)   # bits 2..0 - 3-bit ALU/MAC selector
+  g6_isel = (0,1)   # bits 1..0 - imm-shift selector (slli/srli/srai/rori)
+  g6_hraw = (3,7)   # bits 7..3 - H raw 5-bit imm-shift amount (LSB-first, rev5, unsigned)
+  g6_mac5 = (13,17) # bits 17..13 - MAC family selector (unattached twin of g2_rD)
+  # --- group 7 fields (ba22_group7.sinc) - same token; fields are global ---
+  # group 7 reuses g2_grp4/g2_sub2/g2_rD/g2_rA/g3_rB, g3_hi2 (bits 17..16,
+  # ftoi/itof fixed =2), g6_sel3 (bits 2..0), g6_isel (bits 1..0 - slls/
+  # sllis selector, bit 2 WILD) and g6_hraw + H6 (bits 7..3, rev5 unscaled
+  # = sllis immediate). Only two new names are needed.
+  g7_b13  = (13,13) # bit 13 - ftoi/itof fixed-zero bit (bits 15..14 wild)
+  g7_ra0  = (8,12)  # bits 12..8 - unattached twin of g2_rA for the b.neg
+                    # rA=0 constraint (b.neg is the EQFLAG_DISAS alias of
+                    # bn.subs rD,r0,rB; more-constrained pattern wins)
+;
+
+# g3_rB attach (group 3 registers-at-bits-7..3: reg-compare rB, ext dest, spr/abs rD)
+attach variables [ g3_rB ] [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# SLEIGH token fields are GLOBAL symbols - group 0's insn16 already defines
+# grp4/sub2/rD/rA/jraw, so group 2 uses g2_-prefixed names and its own
+# register attaches (nraw/mraw/kraw are unique and keep plain names).
+attach variables [ g2_rD ] [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+attach variables [ g2_rA ] [
+  r0  r1  r2  r3  r4  r5  r6  r7
+  r8  r9  r10 r11 r12 r13 r14 r15
+  r16 r17 r18 r19 r20 r21 r22 r23
+  r24 r25 r26 r27 r28 r29 r30 r31
+];
+
+# rD / rA variables are already attached by ba22_group0.sinc (same names).
+
+# N: 8-bit LSB-first offset (sb/lbz). Unsigned.
+N: nval is nraw [
+  nval = ((nraw & 0x01) << 7) | ((nraw & 0x02) << 5) | ((nraw & 0x04) << 3) | ((nraw & 0x08) << 1) |
+         ((nraw & 0x10) >> 1) | ((nraw & 0x20) >> 3) | ((nraw & 0x40) >> 5) | ((nraw & 0x80) >> 7);
+] {
+  export *[const]:4 nval;
+}
+
+# M: 7-bit LSB-first offset << 1 (sh/lhz, halfword-aligned). Unsigned.
+M: mval is mraw [
+  mval = (((mraw & 0x01) << 6) | ((mraw & 0x02) << 4) | ((mraw & 0x04) << 2) | ((mraw & 0x08) >> 0) |
+          ((mraw & 0x10) >> 2) | ((mraw & 0x20) >> 4) | ((mraw & 0x40) >> 6)) << 1;
+] {
+  export *[const]:4 mval;
+}
+
+# K: 6-bit LSB-first offset << 2 (sw/lwz/lws, word-aligned). Unsigned.
+K: kval is kraw [
+  kval = (((kraw & 0x01) << 5) | ((kraw & 0x02) << 3) | ((kraw & 0x04) << 1) | ((kraw & 0x08) >> 1) |
+          ((kraw & 0x10) >> 3) | ((kraw & 0x20) >> 5)) << 2;
+] {
+  export *[const]:4 kval;
+}
+
+# J: 5-bit LSB-first offset << 3 (sd/ld, doubleword-aligned). Unsigned.
+J: jval is g2_jraw [
+  jval = (((g2_jraw & 0x01) << 4) | ((g2_jraw & 0x02) << 2) | ((g2_jraw & 0x04) >> 0) | ((g2_jraw & 0x08) >> 2) |
+          ((g2_jraw & 0x10) >> 4)) << 3;
+] {
+  export *[const]:4 jval;
+}
+
+# --- pcode address pattern (syntax-verified against Ghidra 12.2 sleigh) ---
+# Bare memrefs like *[ram+N+rA]:1 or *[ram]:1 (4) DO NOT COMPILE - the
+# address expression must live in a size-typed temporary first:
+#     tmp:4 = <expr>;   then   *[ram]:N (tmp) [ = val; ]
+# (Dalvik-style inline exprs also fail; PPC/CR16 tmp-idiom is the way.)
+
+# b.sb N(rA),rB : [N+rA] = rB (byte)     ESIL: r{B},{N},r{A},+,=[1]
+:b.sb N(g2_rA),g2_rD is g2_grp4=2 & g2_sub2=0 & g2_rD & g2_rA & N {
+  tmp:4 = N + g2_rA;
+  *[ram]:1 (tmp) = g2_rD;
+}
+
+# b.lbz rD,N(rA) : rD = zeroext([N+rA]:1)  ESIL: {N},r{A},+,[1],r{D},=
+:b.lbz g2_rD,N(g2_rA) is g2_grp4=2 & g2_sub2=1 & g2_rD & g2_rA & N {
+  tmp:4 = N + g2_rA;
+  g2_rD = *[ram]:1 (tmp);
+}
+
+# b.sh M(rA),rB : [M+rA] = rB (halfword)  ESIL: r{B},{M},r{A},+,=[2]
+:b.sh M(g2_rA),g2_rD is g2_grp4=2 & g2_sub2=2 & g2_b7=0 & g2_rD & g2_rA & M {
+  tmp:4 = M + g2_rA;
+  *[ram]:2 (tmp) = g2_rD;
+}
+
+# b.lhz rD,M(rA) : rD = zeroext([M+rA]:2)
+:b.lhz g2_rD,M(g2_rA) is g2_grp4=2 & g2_sub2=2 & g2_b7=1 & g2_rD & g2_rA & M {
+  tmp:4 = M + g2_rA;
+  g2_rD = *[ram]:2 (tmp);
+}
+
+# b.sw K(rA),rB : [K+rA] = rB (word)      ESIL: r{B},{K},r{A},+,=[4]
+:b.sw K(g2_rA),g2_rD is g2_grp4=2 & g2_sub2=3 & g2_b7=0 & g2_b6=0 & g2_rD & g2_rA & K {
+  tmp:4 = K + g2_rA;
+  *[ram]:4 (tmp) = g2_rD;
+}
+
+# b.lwz rD,K(rA) : rD = zeroext([K+rA]:4)
+:b.lwz g2_rD,K(g2_rA) is g2_grp4=2 & g2_sub2=3 & g2_b7=0 & g2_b6=1 & g2_rD & g2_rA & K {
+  tmp:4 = K + g2_rA;
+  g2_rD = *[ram]:4 (tmp);
+}
+
+# b.lws rD,K(rA) : word load. pyba2 carries "#TODO: sign extend" but the
+# register file is 32-bit, so sext of a 4-byte load is the identity - pcode
+# is therefore identical to b.lwz; the mnemonic distinction is preserved
+# for the disassembly only. (binutils operand format is also rD,K(rA).)
+:b.lws g2_rD,K(g2_rA) is g2_grp4=2 & g2_sub2=3 & g2_b7=1 & g2_b6=0 & g2_rD & g2_rA & K {
+  tmp:4 = K + g2_rA;
+  g2_rD = *[ram]:4 (tmp);
+}
+
+# b.sd J(rA),rB : [J+rA] = rB. pyba2/binutils say "Is this 64-bit?" - the
+# J<<3 alignment strongly suggests an 8-byte access, and SLEIGH accepts an
+# 8-byte store of the 32-bit rD (truncates/extends as pcode dictates).
+# TODO: confirm against firmware usage (only 4 instances in V135).
+:b.sd J(g2_rA),g2_rD is g2_grp4=2 & g2_sub2=3 & g2_b7=1 & g2_b6=1 & g2_b5=0 & g2_rD & g2_rA & J {
+  tmp:4 = J + g2_rA;
+  *[ram]:8 (tmp) = g2_rD;
+}
+
+# b.ld rD,J(rA) : rD = [J+rA], 8-byte access per the same reasoning as
+# b.sd (TODO: unverified; only 7 instances in V135).
+:b.ld g2_rD,J(g2_rA) is g2_grp4=2 & g2_sub2=3 & g2_b7=1 & g2_b6=1 & g2_b5=1 & g2_rD & g2_rA & J {
+  tmp:4 = J + g2_rA;
+  g2_rD = *[ram]:8 (tmp);
+}

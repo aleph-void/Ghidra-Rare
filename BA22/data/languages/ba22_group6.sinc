@@ -1,0 +1,110 @@
+# BA22 group 6: bn.* 3-byte ALU / MAC / shift instructions (group nibble 0x6)
+#
+# VALIDATED Dec 2026: 29,312/29,312 group-6 instructions in V135 decode with
+# 100% exact match vs binutils (mnemonic + operands, no normalization);
+# the 28 binutils `.word` fallbacks are exact decode holes (see below).
+# See firmware/ghidra-ba22/README.md.
+#
+# Encoding layout (24-bit MSB-first token insn24; bits 23..20 = 0110;
+# sub2 = bits 19..18; sel3 = bits 2..0):
+#
+#   sub2=0 (byte0 0x60/0x61), rD=17..13, rA=12..8, rB=7..3:
+#     sel3: 0 b.and / 1 b.or / 2 b.xor / 3 b.nand / 4 b.add / 5 b.sub /
+#           6 b.sll / 7 b.srl                     (total, no holes)
+#   sub2=1 (byte0 0x64..0x67):
+#     sel3 0..5: b.sra/b.ror/b.cmov/b.mul/b.div/b.divu  (rD,rA,rB)
+#     sel3 7:    b.addc                                  (rD,rA,rB)
+#     sel3 6:    MAC family - mac5 = bits 17..13 (the g2_rD slot,
+#                UNATTACHED here), operands rA=12..8, rB=7..3:
+#          0 b.mac / 1 b.macs / 2 b.macsu / 3 b.macuu / 4 b.smactt /
+#          5 b.smacbb / 6 b.smactb / 7 b.umactt / 8 b.umacbb /
+#          9 b.umactb / 10 b.msu / 11 b.msus
+#   sub2=2 (byte0 0x68..0x6B), rD,rA,rB:
+#     sel3: 0 b.subb / 1 b.flb / 2 b.mulhu / 3 b.mulh / 4 b.mod /
+#           5 b.modu / 6 b.aadd / 7 b.cmpxchg        (total, no holes)
+#   sub2=3 (byte0 0x6C..0x6F), rD=17..13, rA=12..8:
+#     isel = bits 1..0 (bit 2 is a WILDCARD - binutils '-' in the encoding
+#     string; proven by 608 V135 records with bit2=1):
+#       0 b.slli / 1 b.srli / 2 b.srai / 3 b.rori, H = rev5(bits 7..3)
+#       UNSIGNED (letter table H: LSB, len 5, shift 0 - same semantics as
+#       group 5's H5, different bit position).            (total, no holes)
+#
+# Decode holes (28 V135 addresses, objdump `.word` 1-byte fallback):
+#   sub2=1 & sel3=6 & mac5 >= 12 (byte0 0x65/0x66/0x67 + byte2 bits 2..0
+#   = 110). Verified bidirectionally: all 28 holes satisfy the predicate,
+#   no decoded record does (model_g6.py). No constructor matches -> Ghidra
+#   emits .byte -> probe script drops them (compare_g6.py asserts hole_ok).
+#
+# Naming: binutils/pyba2 entries are all `bn.*`; objdump prints every
+# group-6 mnemonic as `b.*` (EQFLAG_DISAS equiv layer, same as group 4).
+# Ground truth is authoritative.
+#
+# Unobserved-in-V135 entries: b.smacbb (mac5=5), b.umactt (7), b.umacbb
+# (8) do not occur in V135 but are included from the binutils table - the
+# 9 observed MAC anchors (0,1,2,3,4,6,9,10,11) confirm the positional
+# selector mapping, so the three gaps are table-derived, not guessed.
+#
+# pcode policy: ALL 39 get EMPTY pcode. Operand order (rD = rA op rB vs
+# rB op rA) is unconfirmed for the non-commutative ops (sub/div/mod/subb/
+# addc/cmov), pyba2's flag TODOs (add/sub carry+overflow) and the MAC
+# accumulator are unknown, and pyba2 ESIL has already proven unreliable
+# once (branch-target expressions - see group 4). Phase 1 is
+# disassembly-only; no faked semantics.
+
+# H: 5-bit LSB-first imm-shift amount, UNSIGNED, unscaled. rev5: hraw bit
+# k -> H bit (4-k). Same math as group 5's H5, different token field.
+H6: hval is g6_hraw [
+  hval = ((g6_hraw & 0x01) << 4) | ((g6_hraw & 0x02) << 2) | ((g6_hraw & 0x04) >> 0) |
+         ((g6_hraw & 0x08) >> 2) | ((g6_hraw & 0x10) >> 4);
+] {
+  export *[const]:4 hval;
+}
+
+# --- sub2 = 0: bitwise / add / sub / variable shifts ---
+:b.and g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=0 & g2_rD & g2_rA & g3_rB { }
+:b.or  g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=1 & g2_rD & g2_rA & g3_rB { }
+:b.xor g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=2 & g2_rD & g2_rA & g3_rB { }
+:b.nand g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=3 & g2_rD & g2_rA & g3_rB { }
+:b.add g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=4 & g2_rD & g2_rA & g3_rB { }
+:b.sub g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=5 & g2_rD & g2_rA & g3_rB { }
+:b.sll g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=6 & g2_rD & g2_rA & g3_rB { }
+:b.srl g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=0 & g6_sel3=7 & g2_rD & g2_rA & g3_rB { }
+
+# --- sub2 = 1: shifts / conditional move / multiply-divide / addc ---
+:b.sra  g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=0 & g2_rD & g2_rA & g3_rB { }
+:b.ror  g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=1 & g2_rD & g2_rA & g3_rB { }
+:b.cmov g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=2 & g2_rD & g2_rA & g3_rB { }
+:b.mul  g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=3 & g2_rD & g2_rA & g3_rB { }
+:b.div  g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=4 & g2_rD & g2_rA & g3_rB { }
+:b.divu g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=5 & g2_rD & g2_rA & g3_rB { }
+:b.addc g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=7 & g2_rD & g2_rA & g3_rB { }
+
+# --- sub2 = 1, sel3 = 6: MAC family (mac5 = bits 17..13, unattached) ---
+:b.mac    g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=0  & g2_rA & g3_rB { }
+:b.macs   g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=1  & g2_rA & g3_rB { }
+:b.macsu  g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=2  & g2_rA & g3_rB { }
+:b.macuu  g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=3  & g2_rA & g3_rB { }
+:b.smactt g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=4  & g2_rA & g3_rB { }
+:b.smacbb g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=5  & g2_rA & g3_rB { }
+:b.smactb g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=6  & g2_rA & g3_rB { }
+:b.umactt g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=7  & g2_rA & g3_rB { }
+:b.umacbb g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=8  & g2_rA & g3_rB { }
+:b.umactb g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=9  & g2_rA & g3_rB { }
+:b.msu    g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=10 & g2_rA & g3_rB { }
+:b.msus   g2_rA,g3_rB is g2_grp4=6 & g2_sub2=1 & g6_sel3=6 & g6_mac5=11 & g2_rA & g3_rB { }
+
+# --- sub2 = 2: subtract-with-borrow / find-first / mul-high / mod / atomic ---
+:b.subb    g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=0 & g2_rD & g2_rA & g3_rB { }
+:b.flb     g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=1 & g2_rD & g2_rA & g3_rB { }
+:b.mulhu   g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=2 & g2_rD & g2_rA & g3_rB { }
+:b.mulh    g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=3 & g2_rD & g2_rA & g3_rB { }
+:b.mod     g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=4 & g2_rD & g2_rA & g3_rB { }
+:b.modu    g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=5 & g2_rD & g2_rA & g3_rB { }
+:b.aadd    g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=6 & g2_rD & g2_rA & g3_rB { }
+:b.cmpxchg g2_rD,g2_rA,g3_rB is g2_grp4=6 & g2_sub2=2 & g6_sel3=7 & g2_rD & g2_rA & g3_rB { }
+
+# --- sub2 = 3: immediate shifts (isel = bits 1..0; bit 2 wildcard) ---
+:b.slli g2_rD,g2_rA,H6 is g2_grp4=6 & g2_sub2=3 & g6_isel=0 & g2_rD & g2_rA & H6 { }
+:b.srli g2_rD,g2_rA,H6 is g2_grp4=6 & g2_sub2=3 & g6_isel=1 & g2_rD & g2_rA & H6 { }
+:b.srai g2_rD,g2_rA,H6 is g2_grp4=6 & g2_sub2=3 & g6_isel=2 & g2_rD & g2_rA & H6 { }
+:b.rori g2_rD,g2_rA,H6 is g2_grp4=6 & g2_sub2=3 & g6_isel=3 & g2_rD & g2_rA & H6 { }

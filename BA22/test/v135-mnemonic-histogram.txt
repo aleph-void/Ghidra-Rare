@@ -1,0 +1,174 @@
+25433 b.addi
+24658 b.movi
+17735 b.mov
+17304 b.jal
+17216 b.lwz
+15573 b.lbz
+15298 b.trap
+14555 b.j
+13008 b.ori
+12349 b.sb
+11875 b.sw
+11178 b.add
+7752 b.beqi
+6546 b.slli
+6295 b.bnei
+6275 b.lhz
+5688 b.andi
+4957 b.bf
+4758 b.sh
+3918 b.or
+3624 b.srli
+3140 b.sub
+2597 b.entri
+2280 b.reti
+2228 b.sfeqi
+2046 b.mul
+1832 b.sfnei
+1681 b.exthz
+1553 b.cmov
+1429 b.extbz
+1403 b.exths
+1324 b.jr
+1222 b.sfgtui
+1159 b.bne
+1133 b.xor
+1089 b.srai
+ 929 b.mlwz
+ 927 b.rtnei
+ 814 b.ff1
+ 806 b.bnf
+ 803 b.extbs
+ 803 b.bgesi
+ 759 b.msw
+ 734 b.sfleui
+ 712 b.bltsi
+ 680 b.bgtui
+ 679 b.bgtu
+ 552 b.divu
+ 509 b.bgeu
+ 508 b.and
+ 500 b.sll
+ 500 b.blesi
+ 447 b.nop
+ 445 b.jalr
+ 434 b.bgts
+ 418 b.bleui
+ 414 b.beq
+ 401 b.ei
+ 386 b.bges
+ 382 b.bgtsi
+ 370 b.sra
+ 366 b.nand
+ 328 b.rfe
+ 315 b.rori
+ 304 b.modu
+ 302 f.add.s
+ 280 b.div
+ 249 b.slls
+ 247 b.sfgtsi
+ 236 b.sflesi
+ 219 b.srl
+ 204 b.adds
+ 202 b.addc
+ 197 b.copdss
+ 190 b.sfltui
+ 179 b.sfges
+ 177 f.mul.s
+ 174 b.max
+ 172 b.mfspr
+ 170 b.mac
+ 165 b.mod
+ 164 b.subb
+ 158 b.mulh
+ 157 b.mtspr
+ 145 f.sub.s
+ 144 b.copd
+ 136 b.sllis
+ 135 b.ror
+ 134 b.di
+ 129 b.aadd
+ 127 b.cop
+ 126 b.min
+ 113 b.sfgesi
+ 108 b.sfgeu
+ 103 b.sfltsi
+  94 b.xaadd
+  90 b.smulwb
+  74 f.div.s
+  70 b.xcmpxchg
+  70 b.smulwt
+  69 b.flb
+  65 b.lim
+  65 b.cmpxchg
+  61 f.beq.s
+  61 b.subs
+  60 b.sfgeui
+  58 b.mulhu
+  57 b.sfne
+  48 b.sfgtu
+  48 b.mulas
+  42 b.casei
+  41 b.clz
+  40 b.xori
+  38 b.bo
+  33 b.lws
+  28 f.abs.s
+  28 b.ja
+  27 b.muli
+  26 b.sfeq
+  25 b.sd
+  25 b.macs
+  24 b.sfgts
+  21 b.divi
+  18 f.bne.s
+  18 b.ld
+  17 f.ftoi.s
+  17 b.msus
+  15 b.macuu
+  14 b.mulras
+  14 b.bgeui
+  13 b.bno
+  12 b.umactb
+  11 b.smadbb
+  11 b.bnc
+  11 b.bc
+  11 b.addci
+  10 b.umultb
+  10 b.bltui
+   9 f.bgt.s
+   9 b.msu
+   8 f.bge.s
+   8 b.divui
+   7 b.umulwb
+   7 b.sqra
+   7 b.macsu
+   6 b.neg
+   6 b.mulhsu
+   5 b.umulbb
+   5 b.return
+   5 b.mulhlsu
+   5 b.lwza
+   5 b.casewi
+   4 b.sys
+   4 b.jmal
+   3 b.smultt
+   3 b.smulbb
+   3 b.smadwb
+   3 b.smactb
+   3 b.muluas
+   2 b.umultt
+   2 b.umadwb
+   2 b.swa
+   2 b.smadwt
+   2 b.smadtb
+   2 b.smactt
+   2 b.sma
+   2 b.jma
+   1 b.umulwt
+   1 b.umadwt
+   1 b.umadtb
+   1 b.smultb
+   1 b.smadtt
+   1 b.mulsu
+   1 b.abs

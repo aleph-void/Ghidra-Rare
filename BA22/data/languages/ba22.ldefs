@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language_definitions>
+  <language processor="BA22"
+            endian="big"
+            size="32"
+            variant="default"
+            version="1.0"
+            slafile="ba22.sla"
+            processorspec="ba22.pspec"
+            id="BA22:BE:32:default">
+    <description>Beyond Semiconductor BA2x (BA22) core, as used in Beken BK32xx BLE SoCs (K-WATCH)</description>
+    <compiler name="default" spec="ba22.cspec" id="default"/>
+  </language>
+</language_definitions>

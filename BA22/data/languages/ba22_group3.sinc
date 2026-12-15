@@ -1,0 +1,161 @@
+# BA22 group 3: b.*/bn.* 3-byte immediate / compare / extend / spr instructions
+# (group nibble 0x3)
+#
+# Encoding layout (24-bit MSB-first token insn24, per binutils ba-isa-ba2.c
+# lines 136-174 = pyba2 decorators, identical):
+#   bits 23..20 : group nibble (0011)
+#   bits 19..18 : sub-dispatch (00 addi / 01 andi / 10 ori / 11 the rest)
+#   addi/andi/ori: bits 17..13 rD, bits 12..8 rA, byte3 immediate
+#     - addi O: rev8(byte3), SIGNED display (OPTYPE_SIG)
+#     - andi/ori N: rev8(byte3), unsigned - reuses group 2's N constructor
+#   sub2=11, bits 17..16 (hi2) 00/01 - compare family, op5 = bits 17..13:
+#     - op5 0..9  : sfeqi sfnei sfgesi sfgeui sfgtsi sfgtui sflesi sfleui
+#                   sfltsi sfltui  (rA, O signed display)
+#     - op5 10..15: sfeq sfne sfges sfgeu sfgts sfgtu  (rA, rB=bits 7..3;
+#                   bits 2..0 WILD - pattern simply does not reference them)
+#   sub2=11, hi2=2 (bit 15 WILD) - ext/spr/abs family, mid2 = bits 14..13:
+#     - mid2=0: low3=bits 2..0 selects extbz extbs exthz exths ff1 clz
+#       bitrev swab                       (rD=bits 7..3, rA=bits 12..8)
+#     - mid2=1: low3=0 mfspr (rD,rA) / low3=1 mtspr (rA,rB) / else HOLE
+#     - mid2=2: low3=0 abs / 1 sqr / 2 sqra (rD,rA) / else HOLE
+#     - mid2=3: HOLE
+#   sub2=11, hi2=3 (bit 15 WILD) - mid2=0: casei (rA, N unsigned) / else HOLE
+#
+# Holes (25 bit patterns; 32 V135 addresses decode as objdump `.word`
+# fallback): 10?01 low3=010..111, 10?10 low3=011..111, 10?11*, 11?01/10/11.
+# No constructor matches them, so Ghidra emits .byte and the compare script
+# asserts those addresses are absent from its output.
+#
+# Naming: binutils table entries are all "bn.*" but objdump prints most as
+# "b.*" via its EQFLAG_DISAS equiv layer; bn.mfspr/bn.mtspr keep canonical
+# names (the equiv ba2_b_mfspr maps only bw.mfspr). Ground truth confirms:
+# b.addi..b.casei + bn.mfspr + bn.mtspr.
+#
+# pcode policy (phase 1 = disassembly-only): addi/andi/ori and the compare
+# family get pcode per pyba2 ESIL (fl = 1-bit condition result; the real
+# fl bit layout is a group-4 TODO). Move family (ext*/abs/sqr/sqra/
+# mfspr/mtspr/casei) deliberately gets NO semantics - pyba2 marks most of
+# them "#TODO: unknown" and faking semantics would poison the decompiler.
+# NOTE: a trailing-`;` no-pcode form does NOT parse in Ghidra 12.2 sleigh
+# (verified); empty `{ }` is the working idiom.
+#
+# Signedness: O displays SIGNED for every instruction that uses it (addi and
+# all sfeq*i incl. the 'u' variants - confirmed against ground truth:
+# sfgeui neg=3, sfgtui neg=2, sfltui neg=20, addi neg=1485); signedness of
+# the DISPLAY is independent of comparison semantics. In pcode, plain
+# relational ops are unsigned and s-prefixed ops signed (eBPF/Sparc idiom),
+# so unsigned compares mask O with 0xff to undo the sign extension.
+
+# O: 8-bit LSB-first immediate, SIGNED (LetterCodes: SIG|LSB, 8<<0).
+# Same bit-reversal as group 2's N, then the group-0 G sign-extension idiom
+# (^0x80 - 0x80) in arbitrary-precision disassembly-action arithmetic, so
+# Ghidra prints negative values as signed hex (-0x78) exactly like objdump.
+O: oval is nraw [
+  oval = (((((nraw & 0x01) << 7) | ((nraw & 0x02) << 5) | ((nraw & 0x04) << 3) | ((nraw & 0x08) << 1) |
+            ((nraw & 0x10) >> 1) | ((nraw & 0x20) >> 3) | ((nraw & 0x40) >> 5) | ((nraw & 0x80) >> 7)) ^ 0x80) - 0x80);
+] {
+  export *[const]:4 oval;
+}
+
+# --- sub2 = 00/01/10: immediate ALU (rD = rA op imm) ---
+# ESIL bn.addi: {O},r{A},+,r{D},=   (O sign-extended in pcode)
+:b.addi g2_rD,g2_rA,O is g2_grp4=3 & g2_sub2=0 & g2_rD & g2_rA & O {
+  g2_rD = g2_rA + O;
+}
+# ESIL bn.andi: {N},r{A},&,r{D},=   (N zero-extended)
+:b.andi g2_rD,g2_rA,N is g2_grp4=3 & g2_sub2=1 & g2_rD & g2_rA & N {
+  g2_rD = g2_rA & N;
+}
+# ESIL bn.ori: {N},r{A},|,r{D},=
+:b.ori g2_rD,g2_rA,N is g2_grp4=3 & g2_sub2=2 & g2_rD & g2_rA & N {
+  g2_rD = g2_rA | N;
+}
+
+# --- sub2 = 11, hi2 00/01: compare-with-immediate (op5 = bits 17..13) ---
+# ESIL pattern "0,fl,=,r{A},{O},<op>,?{{,1,fl,}}" -> fl = (rA <op> O).
+# 'u' variants compare the ZERO-extended byte: O pcode is sign-extended,
+# so mask with 0xff. TODO(group-4): real fl bit layout / flag semantics.
+:b.sfeqi g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=0 & g2_rA & O {
+  fl = (g2_rA == O);
+}
+:b.sfnei g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=1 & g2_rA & O {
+  fl = (g2_rA != O);
+}
+:b.sfgesi g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=2 & g2_rA & O {
+  fl = (g2_rA s>= O);
+}
+:b.sfgeui g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=3 & g2_rA & O {
+  fl = (g2_rA >= (O & 0xff));
+}
+:b.sfgtsi g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=4 & g2_rA & O {
+  fl = (g2_rA s> O);
+}
+:b.sfgtui g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=5 & g2_rA & O {
+  fl = (g2_rA > (O & 0xff));
+}
+:b.sflesi g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=6 & g2_rA & O {
+  fl = (g2_rA s<= O);
+}
+:b.sfleui g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=7 & g2_rA & O {
+  fl = (g2_rA <= (O & 0xff));
+}
+:b.sfltsi g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=8 & g2_rA & O {
+  fl = (g2_rA s< O);
+}
+:b.sfltui g2_rA,O is g2_grp4=3 & g2_sub2=3 & g3_op5=9 & g2_rA & O {
+  fl = (g2_rA < (O & 0xff));
+}
+
+# --- sub2 = 11, hi2 01, op5 10..15: compare registers (rA, rB) ---
+# Encoding "0x3 11 01 01xA AAAA BBBB B---": bits 2..0 WILD (g3_low3 not
+# referenced in the pattern = don't care).
+:b.sfeq g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=10 & g2_rA & g3_rB {
+  fl = (g2_rA == g3_rB);
+}
+:b.sfne g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=11 & g2_rA & g3_rB {
+  fl = (g2_rA != g3_rB);
+}
+:b.sfges g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=12 & g2_rA & g3_rB {
+  fl = (g2_rA s>= g3_rB);
+}
+:b.sfgeu g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=13 & g2_rA & g3_rB {
+  fl = (g2_rA >= g3_rB);
+}
+:b.sfgts g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=14 & g2_rA & g3_rB {
+  fl = (g2_rA s> g3_rB);
+}
+:b.sfgtu g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_op5=15 & g2_rA & g3_rB {
+  fl = (g2_rA > g3_rB);
+}
+
+# --- sub2 = 11, hi2=2 (bit 15 wild), mid2=0: extend / bit-manip family ---
+# "rD,rA" = bits 7..3 then bits 12..8. Empty pcode (pyba2 ESIL exists for
+# the four ext* forms but phase 1 stays disassembly-only; add later).
+:b.extbz g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=0 & g2_rA & g3_rB { }
+:b.extbs g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=1 & g2_rA & g3_rB { }
+:b.exthz g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=2 & g2_rA & g3_rB { }
+:b.exths g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=3 & g2_rA & g3_rB { }
+:b.ff1   g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=4 & g2_rA & g3_rB { }
+:b.clz   g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=5 & g2_rA & g3_rB { }
+:b.bitrev g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=6 & g2_rA & g3_rB { }
+:b.swab  g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=0 & g3_low3=7 & g2_rA & g3_rB { }
+
+# --- sub2 = 11, hi2=2, mid2=1: special-purpose registers ---
+# mfspr "rD,rA" (rD=bits 7..3); mtspr "rA,rB" (bits 12..8 first).
+# low3=010..111 are decode holes. Empty pcode (pyba2: "ESIL doesn't support
+# MSRs"); SPR numbering is a later-phase TODO.
+:bn.mfspr g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=1 & g3_low3=0 & g2_rA & g3_rB { }
+:bn.mtspr g2_rA,g3_rB is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=1 & g3_low3=1 & g2_rA & g3_rB { }
+
+# --- sub2 = 11, hi2=2, mid2=2: abs / sqr family (rD,rA) ---
+# low3=011..111 are decode holes. Semantics unconfirmed (pyba2 TODOs);
+# empty pcode.
+:b.abs  g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=2 & g3_low3=0 & g2_rA & g3_rB { }
+:b.sqr  g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=2 & g3_low3=1 & g2_rA & g3_rB { }
+:b.sqra g3_rB,g2_rA is g2_grp4=3 & g2_sub2=3 & g3_hi2=2 & g3_mid2=2 & g3_low3=2 & g2_rA & g3_rB { }
+
+# --- sub2 = 11, hi2=3 (bit 15 wild), mid2=0: jump-table index ---
+# casei "rA,N" (N unsigned, reuses group 2's N constructor over nraw).
+# mid2=001..011 and hi2=3/mid2!=0 are decode holes. Empty pcode (pyba2:
+# "unknown... some sort of jump?"; table-walk semantics later phase).
+:b.casei g2_rA,N is g2_grp4=3 & g2_sub2=3 & g3_hi2=3 & g3_mid2=0 & g2_rA & N { }
